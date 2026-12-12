@@ -1,9 +1,8 @@
 /**
  * `print-prompt`: print the installation prompt an agent follows.
  *
- * The prompt lives in `prompts/` so a Pi prompt directory and `print-prompt`
- * share one source. This module reads it and drops the frontmatter that only Pi
- * reads.
+ * The prompt lives in `prompts/` so the Pi package and `print-prompt` share one
+ * source. This module reads it and drops the frontmatter that only Pi reads.
  */
 import { Effect, FileSystem, Option, String as Str } from "effect";
 import type { PlatformError } from "effect/PlatformError";

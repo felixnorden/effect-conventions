@@ -129,14 +129,15 @@ it for everyone; gitignore it when each machine restores it.
 
 ## The prompt
 
-`npx effect-conventions print-prompt` prints the installation prompt for any
-agent. It is the text of
-[`prompts/install-effect-conventions.md`](../prompts/install-effect-conventions.md).
-Copy it into an agent's prompt directory to run it as a command; a Pi user gets
-`/install-effect-conventions` that way.
+```sh
+pi install npm:@ftrdotdev/effect-conventions
+```
 
-This release does not declare a Pi package manifest, so `pi install` is not a
-supported install path.
+The Pi package installs the installation prompt as
+`/install-effect-conventions`; it does not install the skill, which `init` copies
+into the repository. For any other agent,
+`npx effect-conventions print-prompt` prints the same text from
+[`prompts/install-effect-conventions.md`](../prompts/install-effect-conventions.md).
 
 ## After install
 
