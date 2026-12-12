@@ -8,7 +8,14 @@ Scope: ${@:-the repository root}.
 
 ## 1. Inspect before you change
 
-- Read `package.json`: package manager (lockfile), workspaces, existing scripts.
+- Read `package.json`: workspaces, existing scripts, and the `packageManager`
+  field.
+- Read the lockfile to confirm the package manager:
+  `bun.lock`/`bun.lockb`, `pnpm-lock.yaml`, `yarn.lock`, or
+  `package-lock.json`. `init` follows the lockfile and drives that manager's add
+  command; it defaults to Bun only when no lockfile exists. If
+  `packageManager` and the lockfile disagree, report it before changing
+  anything. Do not create a second lockfile.
 - Read the Oxlint config under every name Oxlint accepts:
   `oxlint.config.{ts,mts,cts,js,mjs,cjs}` or `.oxlintrc.json(c)`.
 - Read the Oxfmt config under every name Oxfmt accepts:
