@@ -45,5 +45,5 @@ once it ships in a pinned release.
   too), and dogfoods the `effectNative` preset for `src/cli`.
 - An agent skill, and an `AGENTS.md` the skill defers to for wiring and the
   one-line fixes.
-- An install prompt.
+- An install prompt, shipped as a Pi package command (`/install-effect-conventions`).
 - `effect-conventions init | doctor | print-prompt`.
