@@ -1,0 +1,201 @@
+/**
+ * A layer is a module-level binding named `<Service>Layer`, and never a static
+ * member of the service class.
+ *
+ * Premise: a `static` member is part of the class value, so a bundler that
+ * imports the service for one method carries every layer the class holds. A
+ * module-level binding is tree-shakeable, and its name says which service it
+ * binds without repeating the class name at every call site.
+ *
+ * | You need                        | Name it                 |
+ * | ------------------------------- | ----------------------- |
+ * | A layer that never varies       | `<Service>Layer`        |
+ * | A layer that takes arguments    | `<Service>Layer(args)`  |
+ * | A binding for tests             | `<Service>TestLayer`    |
+ * | A second way to bind a service  | `<Service><Source>Layer`|
+ *
+ * A variant word such as `Live`, `Impl`, `Default`, `Fake` or `Mock` says
+ * nothing the four shapes above do not, so the rule rejects it. `Test` is the
+ * one accepted variant, and only as the word before `Layer`.
+ *
+ * Upstream ships the same idea as `effecttsgo/no-static-layer-on-service`
+ * (`Style`, still off by default and not yet in a preset). When that rule
+ * reaches the presets this package pins, drop the static check here and enable
+ * the upstream rule; until then this rule is the only owner.
+ */
+import { calledName, heritageMemberName, identifierName, nodeAt, nodesAt } from "../ast.ts";
+import { docsUrl } from "../docs-url.ts";
+import type { Node, RuleModule } from "../types.ts";
+
+/** `Layer.Layer<…>` as a qualified name. */
+const qualifiedName = (node: Node | undefined): string | undefined => {
+  if (node === undefined) return undefined;
+  const direct = identifierName(node);
+  if (direct !== undefined) return direct;
+  if (node.type !== "TSQualifiedName") return undefined;
+  const left = qualifiedName(nodeAt(node, "left"));
+  const right = identifierName(nodeAt(node, "right"));
+  return left === undefined || right === undefined ? undefined : `${left}.${right}`;
+};
+
+/** True when the type annotation is `Layer.Layer<…>`. */
+const isLayerType = (node: Node | undefined): boolean => {
+  if (node?.type !== "TSTypeReference") return false;
+  return qualifiedName(nodeAt(node, "typeName")) === "Layer.Layer";
+};
+
+/** True when the expression builds, provides, or chains a `Layer` value. */
+const isLayerCall = (node: Node | undefined): boolean => {
+  if (node === undefined) return false;
+  if (node.type !== "CallExpression") return false;
+  const name = calledName(node);
+  if (name !== undefined && name.startsWith("Layer.")) return true;
+  // `Layer.mergeAll(…).pipe(Layer.provide(…))` and its neighbours.
+  return nodesAt(node, "arguments").some(isLayerCall);
+};
+
+/** The type a `x: T` annotation wraps, when the annotation is present. */
+const annotationType = (node: Node | undefined): Node | undefined =>
+  nodeAt(nodeAt(node, "typeAnnotation"), "typeAnnotation");
+
+/** The declared return type of a function, method or arrow. */
+const returnType = (node: Node | undefined): Node | undefined =>
+  nodeAt(nodeAt(node, "returnType"), "typeAnnotation");
+
+/** The annotation on a declarator's identifier: `const x: T = …`. */
+const identifierType = (node: Node | undefined): Node | undefined =>
+  annotationType(nodeAt(node, "id"));
+
+const FUNCTION_NODES = new Set([
+  "ArrowFunctionExpression",
+  "FunctionDeclaration",
+  "FunctionExpression",
+]);
+
+/** True when the function is a layer factory: it returns a `Layer` value. */
+const returnsLayer = (node: Node | undefined): boolean => {
+  if (node === undefined || !FUNCTION_NODES.has(node.type)) return false;
+  if (isLayerType(returnType(node))) return true;
+  const body = nodeAt(node, "body");
+  if (body === undefined) return false;
+  if (body.type !== "BlockStatement") return isLayerCall(body);
+  return nodesAt(body, "body").some(
+    (statement) =>
+      statement.type === "ReturnStatement" && isLayerCall(nodeAt(statement, "argument")),
+  );
+};
+
+/** True when the declarator holds a `Layer`, however it is written. */
+const declaresLayer = (node: Node, initializer: Node | undefined): boolean =>
+  isLayerType(identifierType(node)) || isLayerCall(initializer) || returnsLayer(initializer);
+
+/** `<Service>Layer`, with a capital first letter and the `Layer` suffix. */
+const LAYER_NAME = /^[A-Z][A-Za-z0-9]*Layer$/;
+
+/** A variant word before `Layer` that hides which of the four shapes it is. */
+const VARIANT_WORDS = [
+  "Test",
+  "Fake",
+  "Mock",
+  "Default",
+  "Prod",
+  "Live",
+  "Impl",
+  "Make",
+  "Stub",
+  "With",
+  "Use",
+];
+
+/** True when the stem starts with a variant word, as `TestFoo` or `LiveFoo`. */
+const startsWithVariantWord = (stem: string): boolean =>
+  VARIANT_WORDS.some((word) => stem.startsWith(word));
+
+/** True when the stem ends with a variant word other than `Test`. */
+const endsWithVariantWord = (stem: string): boolean =>
+  VARIANT_WORDS.some((word) => word !== "Test" && stem.endsWith(word));
+
+/** True when the name is not one of the four layer shapes. */
+const isVariantLayerName = (name: string): boolean => {
+  if (!LAYER_NAME.test(name)) return true;
+  const stem = name.slice(0, -"Layer".length);
+  return startsWithVariantWord(stem) || endsWithVariantWord(stem);
+};
+
+const namingMessage = (name: string): string =>
+  `A layer is named \`<Service>Layer\`, \`<Service>Layer(args)\`, ` +
+  `\`<Service><Source>Layer\`, or \`<Service>TestLayer\`; \`${name}\` is none of them, ` +
+  "so the name no longer says which service it binds.";
+
+const staticMessage = (name: string, className: string): string =>
+  `\`static ${name}\` ships with every import of \`${className}\` and cannot be ` +
+  `tree-shaken. Move it to module scope as \`export const ${className}Layer\` ` +
+  `(or \`${className}TestLayer\` for the test binding).`;
+
+/** The class name a heritage clause declares, when it is a service tag. */
+const serviceClassName = (node: Node): string | undefined => {
+  if (node.type !== "ClassDeclaration") return undefined;
+  const member = heritageMemberName(nodeAt(node, "superClass"));
+  if (member !== "Service" && member !== "Tag") return undefined;
+  return identifierName(nodeAt(node, "id"));
+};
+
+export const layerBinding: RuleModule = {
+  meta: {
+    type: "suggestion",
+    docs: {
+      description:
+        "A layer is a module-level <Service>Layer, <Service>Layer(args), " +
+        "<Service><Source>Layer, or <Service>TestLayer, never a static member of the service class.",
+      url: docsUrl("layer-binding"),
+    },
+  },
+  create: (context) => {
+    /** Report one static layer member, if the class holds one. */
+    const checkStaticMembers = (node: Node, className: string): void => {
+      for (const member of nodesAt(nodeAt(node, "body"), "body")) {
+        if (member.static !== true) continue;
+        const name = identifierName(nodeAt(member, "key"));
+        if (name === undefined) continue;
+        const value = nodeAt(member, "value");
+        const isLayer =
+          isLayerType(annotationType(member)) ||
+          isLayerType(returnType(value)) ||
+          isLayerCall(value) ||
+          returnsLayer(value);
+        if (!isLayer) continue;
+        context.report({ node: member, message: staticMessage(name, className) });
+      }
+    };
+
+    /** Report a module-level layer binding whose name is not one of the three. */
+    const checkBinding = (
+      name: string | undefined,
+      node: Node,
+      initializer: Node | undefined,
+    ): void => {
+      if (name === undefined) return;
+      if (!declaresLayer(node, initializer)) return;
+      if (!isVariantLayerName(name)) return;
+      context.report({ node, message: namingMessage(name) });
+    };
+
+    return {
+      ClassDeclaration: (node) => {
+        const className = serviceClassName(node);
+        if (className === undefined) return;
+        checkStaticMembers(node, className);
+      },
+      // `const AcmeLayer = Layer.succeed(…)` and `const acme = (x) => Layer.effect(…)`.
+      VariableDeclarator: (node) => {
+        checkBinding(identifierName(nodeAt(node, "id")), node, nodeAt(node, "init"));
+      },
+      // `function acmeLayer() { return Layer.effect(…) }`.
+      FunctionDeclaration: (node) => {
+        const name = identifierName(nodeAt(node, "id"));
+        if (name === undefined || !returnsLayer(node)) return;
+        if (isVariantLayerName(name)) context.report({ node, message: namingMessage(name) });
+      },
+    };
+  },
+};
