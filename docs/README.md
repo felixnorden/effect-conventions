@@ -20,4 +20,4 @@
 | `@ftrdotdev/effect-conventions/oxlint/plugin` | the Oxlint JS plugin                                                      |
 | `effect-conventions`                          | the CLI: `init`, `doctor`, `print-prompt`                                 |
 | `skills/effect-conventions`                   | the agent skill                                                           |
-| `prompts/install-effect-conventions.md`       | the `/install-effect-conventions` prompt                                  |
+| `prompts/install-effect-conventions.md`       | the installation prompt, printed by `print-prompt`                        |

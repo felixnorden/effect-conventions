@@ -115,11 +115,10 @@ export default defineConfig({ ignorePatterns: ["**/dist/**"] });
 
 ## The skill
 
-```sh
-# as a Pi package, which keeps the skill updated with the package
-pi install npm:@ftrdotdev/effect-conventions
+`init` copies the skill into `.agents/skills/effect-conventions`. To do it by
+hand:
 
-# or in the repository, so a teammate's clone has it
+```sh
 mkdir -p .agents/skills
 cp -R node_modules/@ftrdotdev/effect-conventions/skills/effect-conventions .agents/skills/
 ```
@@ -132,8 +131,12 @@ it for everyone; gitignore it when each machine restores it.
 
 `npx effect-conventions print-prompt` prints the installation prompt for any
 agent. It is the text of
-[`prompts/install-effect-conventions.md`](../prompts/install-effect-conventions.md),
-which a Pi user runs as `/install-effect-conventions`.
+[`prompts/install-effect-conventions.md`](../prompts/install-effect-conventions.md).
+Copy it into an agent's prompt directory to run it as a command; a Pi user gets
+`/install-effect-conventions` that way.
+
+This release does not declare a Pi package manifest, so `pi install` is not a
+supported install path.
 
 ## After install
 

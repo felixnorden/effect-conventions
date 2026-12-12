@@ -67,11 +67,11 @@ upstream `recommended` preset. `strict` raises every rule this package enables t
 
 ## Skill and prompt
 
-- `skills/effect-conventions` — the agent skill, installed by `init` or through
-  `pi install npm:@ftrdotdev/effect-conventions`.
-- `prompts/install-effect-conventions.md` — the Pi command
-  `/install-effect-conventions`. Other agents get the same text from
-  `npx effect-conventions print-prompt`.
+- `skills/effect-conventions` — the agent skill; `init` copies it into
+  `.agents/skills/effect-conventions`.
+- `prompts/install-effect-conventions.md` — the installation prompt. Get it from
+  `npx effect-conventions print-prompt`; Pi users can copy it into their prompts
+  directory for `/install-effect-conventions`.
 
 ## CLI
 
