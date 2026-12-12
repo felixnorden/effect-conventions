@@ -4,87 +4,79 @@ argument-hint: "[path or package to scope]"
 ---
 
 Wire this repository into `@ftrdotdev/effect-conventions`, then prove the setup.
-Scope: ${@:-the repository root}.
+Scope: ${@:-the repository root}. Run from there, or add `--cwd <scope>`.
 
-## 1. Inspect before you change
+## 1. Inspect
 
-- Read `package.json`: workspaces, existing scripts, and the `packageManager`
-  field.
-- Read the lockfile to confirm the package manager:
-  `bun.lock`/`bun.lockb`, `pnpm-lock.yaml`, `yarn.lock`, or
-  `package-lock.json`. `init` follows the lockfile and drives that manager's add
-  command; it defaults to Bun only when no lockfile exists. If
-  `packageManager` and the lockfile disagree, report it before changing
-  anything. Do not create a second lockfile. When only `packageManager` names a
-  manager, use `init --no-install`, then install with that manager.
-- Read the Oxlint config under every name Oxlint accepts:
-  `oxlint.config.{ts,mts,cts,js,mjs,cjs}` or `.oxlintrc.json(c)`.
-- Read the Oxfmt config under every name Oxfmt accepts:
-  `oxfmt.config.{ts,mts,cts,js,mjs,cjs}` or `.oxfmtrc.json(c)`.
-- Both tools refuse a directory that holds two configs. Report every name present.
-- Read `tsconfig.json` for an existing `@effect/language-service` plugin block.
-- Report what exists. Do not overwrite a config this tool did not write.
+- `package.json`: workspaces, scripts, the `packageManager` field.
+- The lockfile: `bun.lock`/`bun.lockb`, `pnpm-lock.yaml`, `yarn.lock`, or
+  `package-lock.json`. `init` follows it (default Bun) and uses that manager.
+  Report multiple lockfiles or a `packageManager` disagreement; never add a second. If only
+  `packageManager` names one, use `init --no-install`, then install with it.
+- The Oxlint config under any accepted name:
+  `oxlint.config.{ts,mts,cts,js,mjs,cjs}` or `.oxlintrc.json(c)`. The Oxfmt
+  config: `oxfmt.config.{ts,mts,cts,js,mjs,cjs}` or `.oxfmtrc.json(c)`. Report
+  every name found; both tools refuse a directory holding two.
+- `tsconfig.json` for an existing `@effect/language-service` block.
+- The engine in `devDependencies`: `tsrs` (default) or `oxlint-tsgolint`. Use
+  `--engine tsgolint` only where `tsrs` is unavailable. Report an existing
+  `oxlint-tsgolint` before replacing it.
 
-A `.oxlintrc.json` or `.oxlintrc.jsonc` cannot extend the shared named preset.
-Stop and report it: the file has to move to `oxlint.config.ts` (or another
-ESM config that can import the preset) before `init` can wire the preset.
-`init` will not write beside it.
+A `.oxlintrc.json(c)`, `.cts`, or `.cjs` config cannot load the ESM preset. Stop
+and report it: move it to `oxlint.config.ts` (or another ESM config) before
+`init` wires the preset. A `.js` config is ESM only when `package.json` has
+`"type": "module"`. `init` will not write beside it.
 
-## 2. Run the setup
+## 2. Run init
 
 ```sh
 npx @ftrdotdev/effect-conventions init --dry-run
 npx @ftrdotdev/effect-conventions init
 ```
 
-`init` adds the package itself; there is no separate `bun add`.
+Node 22.18+ is required. `--dry-run` prints every file and command first. `init`
+installs the pinned packages (no separate add command), patches TypeScript and
+Oxlint, writes the configs and scripts, copies the skill, and ends with `doctor`.
 
-The CLI runs on Node 22.18 or newer; it detects the lockfile and drives that
-package manager for the install. `--dry-run` prints every file and command before
-anything changes.
+Do not pass `--force` unless the user asks: it replaces existing ESM configs and
+the skill. Read init's `Left alone` list and resolve every entry before
+continuing; `init` exits 1 while `doctor` fails. For an existing ESM Oxlint
+config, add `ignorePatterns` and `extends: [recommended]` by hand.
 
-What must exist afterwards:
+What good looks like:
 
-- An Oxlint config (normally `oxlint.config.ts`) extending `recommended` from
-  `@ftrdotdev/effect-conventions/oxlint`, with `ignorePatterns` and the preset
-  last. An existing `oxlint.config.{mts,js,mjs}` keeps its name;
-  `--force` replaces an ESM config in place, never a JSON or CommonJS one.
-- An Oxfmt config (normally `oxfmt.config.ts`) with
-  `ignorePatterns: ["**/dist/**"]`. A JSON Oxfmt config is fine; add the key
-  there. `--force` still never replaces it.
-- `tsconfig.json` carrying `@effect/language-service` with `diagnostics: false`.
-- scripts: `lint`, `lint:fix`, `fmt`, `fmt:check`, `postinstall` (the tsgo
-  patch), and `check`.
+- Oxlint config extends `recommended` (or an existing `strict`), carries
+  `ignorePatterns`, preset last.
+- Oxfmt config carries `ignorePatterns: ["**/dist/**"]`; JSON is fine.
+- `tsconfig.json` has `@effect/language-service` with `diagnostics: false`.
+- scripts: `lint`, `lint:fix`, `fmt`, `fmt:check`, `postinstall`, `check`.
 - `.agents/skills/effect-conventions/SKILL.md`.
 
-## 3. Prove the toolchain
+## 3. Prove it
 
 ```sh
-npx effect-conventions doctor
-bun run lint
+<pm> exec effect-conventions doctor
+<pm> run lint
+<pm> run fmt:check
 ```
 
-`doctor` must report the pinned combination. `lint` must run through
-`effect-tsgo` with the engine `init` selected (`--tsrs-lint` for `tsrs`, no flag
-for `tsgolint`), not the bare `oxlint` binary.
+Use the repository manager: `bunx`/`bun run`, `pnpm exec`/`pnpm run`,
+`yarn`/`yarn run`, or `npx`/`npm run`. `doctor` must report the tested
+combination. `lint` must run through `effect-tsgo` with the selected engine
+(`--tsrs-lint` for `tsrs`, no flag for `tsgolint`), never bare `oxlint`, and
+must deny warnings. `fmt:check` must pass.
 
-## 4. Fix the first findings, in this order
+## 4. Fix the findings
 
-`no-ok-union` → `no-deep-effect-import` → `effect-data-module-alias` →
-`named-span` → `layer-binding` → `inline-service-shape` →
-`match-over-switch` → `union-constructor` → `no-by-index-read` →
-`no-fallback-beside-exhaustive`.
-
-Read `node_modules/@ftrdotdev/effect-conventions/docs/rules/<rule>.md` before
-editing. Fix the code. Do not disable a rule; when a path genuinely has no Effect
-runtime, add the shared scope override from
-`node_modules/@ftrdotdev/effect-conventions/docs/adoption.md`.
+Fix in the order `node_modules/@ftrdotdev/effect-conventions/docs/adoption.md`
+gives. Read `docs/rules/<rule>.md` beside it before editing. Do not switch a rule
+off to get a green gate. Use the scope overrides in `docs/adoption.md`; a line
+suppression needs `-- <reason>`; a durable deviation belongs in
+`oxlint.config.ts`, with a reason. Rerun `lint` after the fixes.
 
 ## 5. Report
 
-State, in this order:
-
-1. the files written or changed;
+1. files written or changed, and every `Left alone` entry with its resolution;
 2. `doctor` output, verbatim;
-3. the findings that remain, each with the rule name and the file:line;
-4. anything you disabled, with the reason and the scope.
+3. remaining findings, with rule name and file:line;
+4. anything suppressed, with reason and scope.
