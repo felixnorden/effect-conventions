@@ -15,7 +15,8 @@ Scope: ${@:-the repository root}.
   `package-lock.json`. `init` follows the lockfile and drives that manager's add
   command; it defaults to Bun only when no lockfile exists. If
   `packageManager` and the lockfile disagree, report it before changing
-  anything. Do not create a second lockfile.
+  anything. Do not create a second lockfile. When only `packageManager` names a
+  manager, use `init --no-install`, then install with that manager.
 - Read the Oxlint config under every name Oxlint accepts:
   `oxlint.config.{ts,mts,cts,js,mjs,cjs}` or `.oxlintrc.json(c)`.
 - Read the Oxfmt config under every name Oxfmt accepts:
