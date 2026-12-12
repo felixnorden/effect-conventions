@@ -9,9 +9,18 @@ Scope: ${@:-the repository root}.
 ## 1. Inspect before you change
 
 - Read `package.json`: package manager (lockfile), workspaces, existing scripts.
-- Read `oxlint.config.ts` and `oxfmt.config.ts` if they exist.
+- Read the Oxlint config under every name Oxlint accepts:
+  `oxlint.config.{ts,mts,cts,js,mjs,cjs}` or `.oxlintrc.json(c)`.
+- Read the Oxfmt config under every name Oxfmt accepts:
+  `oxfmt.config.{ts,mts,cts,js,mjs,cjs}` or `.oxfmtrc.json(c)`.
+- Both tools refuse a directory that holds two configs. Report every name present.
 - Read `tsconfig.json` for an existing `@effect/language-service` plugin block.
 - Report what exists. Do not overwrite a config this tool did not write.
+
+A `.oxlintrc.json` or `.oxlintrc.jsonc` cannot extend the shared named preset.
+Stop and report it: the file has to move to `oxlint.config.ts` (or another
+ESM config that can import the preset) before `init` can wire the preset.
+`init` will not write beside it.
 
 ## 2. Run the setup
 
@@ -28,9 +37,13 @@ anything changes.
 
 What must exist afterwards:
 
-- `oxlint.config.ts` extending `recommended` from
-  `@ftrdotdev/effect-conventions/oxlint`, with the preset last.
-- `oxfmt.config.ts`.
+- An Oxlint config (normally `oxlint.config.ts`) extending `recommended` from
+  `@ftrdotdev/effect-conventions/oxlint`, with `ignorePatterns` and the preset
+  last. An existing `oxlint.config.{mts,js,mjs}` keeps its name;
+  `--force` replaces an ESM config in place, never a JSON or CommonJS one.
+- An Oxfmt config (normally `oxfmt.config.ts`) with
+  `ignorePatterns: ["**/dist/**"]`. A JSON Oxfmt config is fine; add the key
+  there. `--force` still never replaces it.
 - `tsconfig.json` carrying `@effect/language-service` with `diagnostics: false`.
 - scripts: `lint`, `lint:fix`, `fmt`, `fmt:check`, `postinstall` (the tsgo
   patch), and `check`.
@@ -44,7 +57,8 @@ bun run lint
 ```
 
 `doctor` must report the pinned combination. `lint` must run through
-`effect-tsgo --tsrs-lint oxlint --type-aware`, not the bare `oxlint` binary.
+`effect-tsgo` with the engine `init` selected (`--tsrs-lint` for `tsrs`, no flag
+for `tsgolint`), not the bare `oxlint` binary.
 
 ## 4. Fix the first findings, in this order
 
