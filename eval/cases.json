@@ -1,0 +1,22 @@
+[
+  {
+    "name": "service-and-layer",
+    "prompt": "Add a TrackerStore service that reads a tracker file, its module-level layer, and a test layer.",
+    "expect": "trigger"
+  },
+  {
+    "name": "oxlint-finding",
+    "prompt": "Fix the Oxlint warning in src/store.ts: a static layer ships with every import of Store. Move it where it belongs and rename it.",
+    "expect": "trigger"
+  },
+  {
+    "name": "wiring",
+    "prompt": "This repository has no Effect Oxlint preset yet. Wire oxlint.config.ts and tsconfig.json up for the effect-conventions package.",
+    "expect": "trigger"
+  },
+  {
+    "name": "unrelated",
+    "prompt": "Rename the CSS class `user-card` to `profile-card` in src/styles.css and update the snapshots.",
+    "expect": "no-trigger"
+  }
+]
