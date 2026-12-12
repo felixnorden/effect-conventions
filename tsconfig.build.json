@@ -1,0 +1,15 @@
+{
+  // Declaration emit only. The published `.d.ts` files must mirror `src/`, so
+  // this project narrows `include` to the source tree; the editor project in
+  // `tsconfig.json` also covers the configs, examples and tests.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src"],
+  "exclude": ["**/*.test.ts", "dist"]
+}

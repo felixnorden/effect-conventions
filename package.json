@@ -1,0 +1,112 @@
+{
+  "name": "@ftrdotdev/effect-conventions",
+  "version": "0.1.0",
+  "description": "Oxlint rules, presets, docs and a setup CLI for an opinionated set of Effect conventions on top of @effect/tsgo",
+  "keywords": [
+    "conventions",
+    "effect",
+    "lint",
+    "oxfmt",
+    "oxlint",
+    "pi-package",
+    "skill",
+    "typescript"
+  ],
+  "homepage": "https://github.com/felixnorden/effect-conventions#readme",
+  "bugs": {
+    "url": "https://github.com/felixnorden/effect-conventions/issues"
+  },
+  "license": "MIT",
+  "author": "Felix Nordén <felixnorden@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/felixnorden/effect-conventions.git"
+  },
+  "bin": {
+    "effect-conventions": "dist/cli/main.js"
+  },
+  "files": [
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "README.md",
+    "dist",
+    "docs",
+    "examples",
+    "prompts",
+    "skills"
+  ],
+  "type": "module",
+  "exports": {
+    "./oxlint": {
+      "types": "./dist/oxlint/presets.d.ts",
+      "default": "./dist/oxlint/presets.js"
+    },
+    "./oxlint/plugin": {
+      "types": "./dist/oxlint/plugin.d.ts",
+      "default": "./dist/oxlint/plugin.js"
+    },
+    "./oxlint/rules": {
+      "types": "./dist/oxlint/rules-only.d.ts",
+      "default": "./dist/oxlint/rules-only.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "bun run build:js && bun run build:types",
+    "build:js": "bun run build:plugin && bun run build:presets && bun run build:rules && bun run build:cli",
+    "build:plugin": "bun build src/oxlint/plugin.ts --outdir dist/oxlint --target node --format esm",
+    "build:presets": "bun build src/oxlint/presets.ts --outdir dist/oxlint --target node --format esm --external @effect/tsgo/oxlint-presets",
+    "build:rules": "bun build src/oxlint/rules-only.ts --outdir dist/oxlint --target node --format esm",
+    "build:cli": "bun build src/cli/main.ts --outdir dist/cli --target node --format esm",
+    "build:types": "tsc -p tsconfig.build.json",
+    "check": "bun run fmt:check && bun run typecheck && bun run build && bun run lint && bun run test",
+    "fmt": "oxfmt .",
+    "fmt:check": "oxfmt --check .",
+    "lint": "effect-tsgo --tsrs-lint oxlint --type-aware --deny-warnings src test-support eval examples oxlint.config.ts oxfmt.config.ts tsconfig.build.json",
+    "lint:fix": "effect-tsgo --tsrs-lint oxlint --type-aware --fix src test-support examples oxlint.config.ts oxfmt.config.ts",
+    "prepare": "bun run build",
+    "test": "bun run build:plugin && bun test",
+    "typecheck": "tsc --noEmit",
+    "eval:skill": "bun run eval/trigger.ts",
+    "prepublishOnly": "bun run check"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "4.2.1",
+    "@effect/tsgo": "0.76.2",
+    "@types/bun": "latest",
+    "effect": "4.2.1",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "tsrs": "7.1.0-rc.2",
+    "typescript": "7.0.2"
+  },
+  "peerDependencies": {
+    "@effect/tsgo": ">=0.76.2 <0.77.0",
+    "oxlint": ">=1.94.0 <1.98.0"
+  },
+  "peerDependenciesMeta": {
+    "@effect/tsgo": {
+      "optional": true
+    },
+    "oxlint": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "packageManager": "bun@1.4.2",
+  "pi": {
+    "prompts": [
+      "./prompts"
+    ],
+    "skills": [
+      "./skills"
+    ]
+  }
+}

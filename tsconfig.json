@@ -1,0 +1,44 @@
+{
+  "$schema": "./node_modules/@effect/tsgo/schema.json",
+  "compilerOptions": {
+    // The same base the two source repositories use, so a snippet that
+    // typechecks there typechecks here.
+    "lib": ["ESNext"],
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleDetection": "force",
+    "allowJs": true,
+    "types": ["bun"],
+
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+
+    "strict": true,
+    "skipLibCheck": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noUncheckedSideEffectImports": true,
+    "exactOptionalPropertyTypes": true,
+
+    // The Effect language service stays wired for its refactors and quickinfo,
+    // but its diagnostics are off: `oxlint.config.ts` is the only owner of the
+    // Effect diagnostics, and a run with both owners reports each issue twice.
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "diagnostics": false,
+        "effectFn": ["span", "untraced", "inferred-span", "suggested-span"],
+        "refactors": true,
+        "allowedUnstableApis": ["@effect/vitest"]
+      }
+    ]
+  },
+  "include": ["eval", "examples", "oxfmt.config.ts", "oxlint.config.ts", "src", "test-support"],
+  "exclude": ["dist"]
+}

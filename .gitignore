@@ -1,0 +1,30 @@
+# dependencies (bun install)
+node_modules
+
+# generated: built by `bun run build` from `src/`
+dist
+
+# output
+out
+*.tgz
+
+# code coverage
+coverage
+*.lcov
+
+# logs
+logs
+_.log
+
+# agent skills restored from skills-lock.json
+.agents
+
+# caches
+.cache
+*.tsbuildinfo
+
+# IntelliJ based IDEs
+.idea
+
+# Finder (MacOS) folder config
+.DS_Store
