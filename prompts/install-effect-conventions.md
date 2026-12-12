@@ -13,14 +13,15 @@ Scope: ${@:-the repository root}. Run from there, or add `--cwd <scope>`.
   `package-lock.json`. `init` follows it (default Bun) and uses that manager.
   Report multiple lockfiles or a `packageManager` disagreement; never add a second. If only
   `packageManager` names one, use `init --no-install`, then install with it.
-- The Oxlint config under any accepted name:
-  `oxlint.config.{ts,mts,cts,js,mjs,cjs}` or `.oxlintrc.json(c)`. The Oxfmt
-  config: `oxfmt.config.{ts,mts,cts,js,mjs,cjs}` or `.oxfmtrc.json(c)`. Report
-  every name found; both tools refuse a directory holding two.
+- The Oxlint config under any accepted name: `oxlint.config.{ts,mts,cts,js,mjs,cjs}`
+  or `.oxlintrc.json(c)`; Oxfmt: `oxfmt.config.{ts,mts,cts,js,mjs,cjs}` or
+  `.oxfmtrc.json(c)`. Report every name; both tools refuse two.
 - `tsconfig.json` for an existing `@effect/language-service` block.
 - The engine in `devDependencies`: `tsrs` (default) or `oxlint-tsgolint`. Use
   `--engine tsgolint` only where `tsrs` is unavailable. Report an existing
   `oxlint-tsgolint` before replacing it.
+- Whether the repo deliberately uses `rulesOnly` (`/oxlint/rules`). That is a
+  lower level, not a partial install; confirm before adding the full preset.
 
 A `.oxlintrc.json(c)`, `.cts`, or `.cjs` config cannot load the ESM preset. Stop
 and report it: move it to `oxlint.config.ts` (or another ESM config) before
@@ -38,16 +39,14 @@ Node 22.18+ is required. `--dry-run` prints every file and command first. `init`
 installs the pinned packages (no separate add command), patches TypeScript and
 Oxlint, writes the configs and scripts, copies the skill, and ends with `doctor`.
 
-Do not pass `--force` unless the user asks: it replaces existing ESM configs and
-the skill. Read init's `Left alone` list and resolve every entry before
-continuing; `init` exits 1 while `doctor` fails. For an existing ESM Oxlint
-config, add `ignorePatterns` and `extends: [recommended]` by hand.
+Do not pass `--force` unless the user asks: it replaces ESM configs and the
+skill. Resolve init's `Left alone` entries; `init` exits 1 while `doctor` fails.
+For an existing ESM Oxlint config, add `ignorePatterns` and `extends` by hand.
 
 What good looks like:
 
-- Oxlint config extends `recommended` (or an existing `strict`), carries
-  `ignorePatterns`, preset last.
-- Oxfmt config carries `ignorePatterns: ["**/dist/**"]`; JSON is fine.
+- Oxlint extends `recommended` (or an existing `strict`) with `ignorePatterns`,
+  preset last; Oxfmt carries `ignorePatterns: ["**/dist/**"]` (JSON is fine).
 - `tsconfig.json` has `@effect/language-service` with `diagnostics: false`.
 - scripts: `lint`, `lint:fix`, `fmt`, `fmt:check`, `postinstall`, `check`.
 - `.agents/skills/effect-conventions/SKILL.md`.
