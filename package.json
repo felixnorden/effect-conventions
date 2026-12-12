@@ -8,7 +8,6 @@
     "lint",
     "oxfmt",
     "oxlint",
-    "pi-package",
     "skill",
     "typescript"
   ],
@@ -100,13 +99,5 @@
   "engines": {
     "node": ">=22.18.0"
   },
-  "packageManager": "bun@1.4.2",
-  "pi": {
-    "prompts": [
-      "./prompts"
-    ],
-    "skills": [
-      "./skills"
-    ]
-  }
+  "packageManager": "bun@1.4.2"
 }
