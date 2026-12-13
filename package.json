@@ -56,7 +56,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "bun run build:js && bun run build:types",
+    "build": "rm -rf dist && bun run build:js && bun run build:types",
     "build:js": "bun run build:plugin && bun run build:presets && bun run build:rules && bun run build:cli",
     "build:plugin": "bun build src/oxlint/plugin.ts --outdir dist/oxlint --target node --format esm",
     "build:presets": "bun build src/oxlint/presets.ts --outdir dist/oxlint --target node --format esm --external @effect/tsgo/oxlint-presets",

@@ -7,6 +7,11 @@
 - Report `this.toLayer` and module `.layer` constructors, restrict layer naming to
   module-level bindings, reject variant words inside PascalCase stems, and stop
   treating arbitrary calls with a layer argument as layer bindings.
+- Keep the dependencies `init` installs when it writes the generated scripts;
+  detect a non-first `plugins` block; and report multiple Oxlint or Oxfmt configs.
+- Tighten `no-ok-union` to exactly one success arm and one failure arm.
+- Clean `dist` before each build, and make `doctor` warn when the check script
+  does not run lint.
 
 ## 0.1.0
 
