@@ -30,6 +30,7 @@ import {
   memberPropertyName,
   nodeAt,
   nodesAt,
+  stringLiteral,
   unwrapExpression,
 } from "../ast.ts";
 import { docsUrl } from "../docs-url.ts";
@@ -193,9 +194,23 @@ const serviceClassName = (node: Node): string | undefined => {
   if (member !== "Service" && member !== "Tag") return undefined;
   const declared = identifierName(nodeAt(node, "id"));
   if (declared !== undefined) return declared;
-  const parent = nodeAt(node, "parent");
-  if (parent?.type !== "VariableDeclarator") return undefined;
-  return identifierName(nodeAt(parent, "id"));
+  let parent = nodeAt(node, "parent");
+  while (
+    parent !== undefined &&
+    (parent.type === "TSAsExpression" ||
+      parent.type === "TSSatisfiesExpression" ||
+      parent.type === "TSNonNullExpression" ||
+      parent.type === "TSTypeAssertion" ||
+      parent.type === "ParenthesizedExpression")
+  ) {
+    parent = nodeAt(parent, "parent");
+  }
+  if (parent?.type === "VariableDeclarator") return identifierName(nodeAt(parent, "id"));
+  if (parent?.type === "Property") {
+    const key = nodeAt(parent, "key");
+    return identifierName(key) ?? stringLiteral(key);
+  }
+  return "Service";
 };
 
 export const layerBinding: RuleModule = {

@@ -198,6 +198,22 @@ export const StoreConditional = true
     expect(found).toHaveLength(3);
   });
 
+  it("reports a static layer on an anonymous or wrapped class expression", async () => {
+    const found = await lintRule(
+      LAYER_BINDING,
+      `${service}
+export default class extends Context.Service<Store, {}>()("app/Default") {
+  static readonly layer = Layer.succeed(Store, { read: () => 1 });
+}
+
+export const Wrapped = (class extends Context.Service<Store, {}>()("app/Wrapped") {
+  static readonly layer = Layer.succeed(Store, { read: () => 2 });
+}) as unknown;
+`,
+    );
+    expect(found).toHaveLength(2);
+  });
+
   it("leaves an Effect wrapper with a layer argument alone", async () => {
     const found = await lintRule(
       LAYER_BINDING,
@@ -469,6 +485,14 @@ export const textFor = (decision: SettleDecision): string => {
     expect(found).toHaveLength(0);
   });
 
+  it("leaves a switch alone after only a specifier-level type import", async () => {
+    const found = await lintRule(
+      MATCH_OVER_SWITCH,
+      `import { type Match } from "effect";\n${branch}`,
+    );
+    expect(found).toHaveLength(0);
+  });
+
   it("leaves a switch alone after a side-effect Effect import", async () => {
     const found = await lintRule(MATCH_OVER_SWITCH, `import "effect";\n${branch}`);
     expect(found).toHaveLength(0);
@@ -543,6 +567,18 @@ describe("no-by-index-read", () => {
 [tagByIndex[0]] = ["b"];
 ({ value: tagByIndex[0] } = { value: "c" });
 for (tagByIndex[0] of ["d"]) {
+  tagByIndex[0];
+}
+`,
+    );
+    expect(found).toHaveLength(1);
+  });
+
+  it("leaves a for-in write alone", async () => {
+    const found = await lintRule(
+      NO_BY_INDEX_READ,
+      `const tagByIndex = ["a"];
+for (tagByIndex[0] in { a: 1 }) {
   tagByIndex[0];
 }
 `,
