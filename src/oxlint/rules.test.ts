@@ -47,6 +47,22 @@ describe("no-ok-union", () => {
     expect(found).toHaveLength(0);
   });
 
+  it("leaves a union with an extra arm alone", async () => {
+    const found = await lintRule(
+      NO_OK_UNION,
+      `export type Read = { ok: true; value: number } | { ok: false; reason: string } | null;\n`,
+    );
+    expect(found).toHaveLength(0);
+  });
+
+  it("leaves two arms with the same ok flag alone", async () => {
+    const found = await lintRule(
+      NO_OK_UNION,
+      `export type Read = { ok: true; value: number } | { ok: true; reason: string };\n`,
+    );
+    expect(found).toHaveLength(0);
+  });
+
   it("leaves a union of one ok arm alone", async () => {
     const found = await lintRule(NO_OK_UNION, `export type Read = { ok: true }; \n`);
     expect(found).toHaveLength(0);

@@ -23,24 +23,26 @@ const propertyNamed = (member: Node, name: string): Node | undefined => {
   return member;
 };
 
-/** True when the member is an `ok: true` or `ok: false` property. */
-const isOkFlag = (member: Node): boolean => {
-  const signature = propertyNamed(member, "ok");
-  if (signature === undefined) return false;
-  const annotation = nodeAt(nodeAt(signature, "typeAnnotation"), "typeAnnotation");
-  if (annotation?.type !== "TSLiteralType") return false;
-  return booleanLiteral(nodeAt(annotation, "literal")) !== undefined;
+/** The boolean `ok` flag of a union arm, when the arm declares one. */
+const okValue = (member: Node): boolean | undefined => {
+  if (member.type !== "TSTypeLiteral") return undefined;
+  for (const property of nodesAt(member, "members")) {
+    const signature = propertyNamed(property, "ok");
+    if (signature === undefined) continue;
+    const annotation = nodeAt(nodeAt(signature, "typeAnnotation"), "typeAnnotation");
+    if (annotation?.type !== "TSLiteralType") return undefined;
+    return booleanLiteral(nodeAt(annotation, "literal"));
+  }
+  return undefined;
 };
 
-/** True when a union arm is a type literal that carries an `ok` flag. */
-const isOkArm = (member: Node): boolean =>
-  member.type === "TSTypeLiteral" && nodesAt(member, "members").some(isOkFlag);
-
-/** True when every arm is an `ok` type literal, so the union is a `Result`. */
+/** True when the union is exactly one success arm and one failure arm. */
 const isOkUnion = (union: Node): boolean => {
   if (union.type !== "TSUnionType") return false;
-  const arms = nodesAt(union, "types").filter((member) => member.type === "TSTypeLiteral");
-  return arms.length >= 2 && arms.every(isOkArm);
+  const arms = nodesAt(union, "types");
+  if (arms.length !== 2) return false;
+  const [first, second] = arms.map(okValue);
+  return first !== undefined && second !== undefined && first !== second;
 };
 
 export const noOkUnion: RuleModule = {
