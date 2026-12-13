@@ -13,6 +13,7 @@
  * Run with `bun run eval:skill`. It calls a paid provider, so it stays out of
  * `bun run check`.
  */
+import { createHash } from "node:crypto";
 import {
   cpSync,
   mkdirSync,
@@ -65,8 +66,56 @@ const MODELS: readonly [Model, Model] = [
 
 const repoRoot = path.resolve(import.meta.dir, "..");
 
+/** Bump when the runner, model list, or prompt flow changes. */
+const CACHE_VERSION = 1;
+
+const lastRunPath = path.join(import.meta.dir, "last-run.json");
+
+/** The files whose contents decide whether the cached eval still applies. */
+const evalInputs = [
+  path.join(repoRoot, "skills", "effect-conventions", "SKILL.md"),
+  path.join(import.meta.dir, "cases.json"),
+];
+
 const writeJson = (file: string, value: unknown): void => {
   writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+};
+
+/** The last run, when its input checksum still matches. */
+interface CachedRun {
+  readonly checksum: string;
+  readonly at: string;
+  readonly passed: boolean;
+  readonly cases: readonly { readonly name: string; readonly pass: boolean }[];
+}
+
+/** A stable checksum of the skill and the cases it is evaluated against. */
+const evalChecksum = (): string => {
+  const hash = createHash("sha256").update(`effect-conventions-eval-v${CACHE_VERSION}\0`);
+  for (const file of evalInputs) {
+    hash.update(path.relative(repoRoot, file)).update("\0");
+    hash.update(readFileSync(file)).update("\0");
+  }
+  return hash.digest("hex");
+};
+
+const readCache = (): CachedRun | undefined => {
+  try {
+    const value: unknown = JSON.parse(readFileSync(lastRunPath, "utf8"));
+    if (typeof value !== "object" || value === null) return undefined;
+    const entry = value as Record<string, unknown>;
+    if (
+      typeof entry.checksum !== "string" ||
+      typeof entry.at !== "string" ||
+      typeof entry.passed !== "boolean" ||
+      !Array.isArray(entry.cases)
+    ) {
+      return undefined;
+    }
+    return value as CachedRun;
+  } catch {
+    return undefined;
+  }
 };
 
 /**
@@ -202,11 +251,30 @@ const main = async (): Promise<number> => {
   const cases = JSON.parse(
     readFileSync(path.join(import.meta.dir, "cases.json"), "utf8"),
   ) as readonly Case[];
+  const checksum = evalChecksum();
+  if (process.argv.includes("--checksum")) {
+    console.log(checksum);
+    return 0;
+  }
+
   const caseFlag = process.argv.indexOf("--case");
   const only = caseFlag === -1 ? undefined : process.argv[caseFlag + 1];
   if (caseFlag !== -1 && (only === undefined || only.startsWith("--"))) {
     console.error("--case needs a case name");
     return 2;
+  }
+  const force = process.argv.includes("--force");
+  if (!force && only === undefined) {
+    const cached = readCache();
+    if (cached?.checksum === checksum) {
+      const passed = cached.cases.filter((entry) => entry.pass).length;
+      console.log(
+        `Skill eval unchanged (${checksum.slice(0, 12)}); last run ${
+          cached.passed ? "passed" : "failed"
+        } ${passed}/${cached.cases.length} at ${cached.at}. Use --force to rerun.`,
+      );
+      return cached.passed ? 0 : 1;
+    }
   }
   const keep = process.argv.includes("--keep");
   const selected = only === undefined ? cases : cases.filter((entry) => entry.name === only);
@@ -258,6 +326,14 @@ const main = async (): Promise<number> => {
   }
 
   const failed = rows.filter((row) => !row.pass);
+  if (only === undefined) {
+    writeJson(lastRunPath, {
+      checksum,
+      at: new Date().toISOString(),
+      passed: failed.length === 0,
+      cases: rows.map(({ name, pass }) => ({ name, pass })),
+    } satisfies CachedRun);
+  }
   return failed.length === 0 ? 0 : 1;
 };
 

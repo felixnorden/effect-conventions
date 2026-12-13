@@ -116,6 +116,10 @@ into a throwaway project and checks whether a non-interactive session read
 `SKILL.md`. Flash runs first; pro reruns a case that disagrees with the case. It
 calls a paid provider, so it is not part of `bun run check`. The `eval/`
 directory of the source repository documents the cases and the latest run.
+`eval/last-run.json` caches the result by the `SKILL.md` and `cases.json`
+checksum; the runner skips the paid sessions until either changes. Use
+`--force` to rerun, or bump `CACHE_VERSION` in `eval/trigger.ts` when the runner
+or model flow changes.
 
 ## Working in this repository
 

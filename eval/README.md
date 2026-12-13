@@ -8,6 +8,8 @@ that should match it, and leaves it unread for a task that should not.
 ```sh
 bun run eval:skill
 bun run eval:skill --case wiring
+bun run eval:skill --force
+bun run eval:skill --checksum
 ```
 
 Requires `pi` on `PATH`, a logged-in provider, and network access. Each case
@@ -23,6 +25,15 @@ symlinked from the real one, so the credentials are the same.
 
 The run is not part of `bun run check`. It calls a paid provider, and its result
 is a property of the model, not of the repository.
+
+## Cache
+
+`eval/last-run.json` records the input checksum, the verdict and the accepted
+cases. The checksum covers `skills/effect-conventions/SKILL.md` and
+`eval/cases.json`. When it matches, the runner prints the cached result and exits
+without starting a model. `--force` reruns; `--case` always runs one case and
+does not overwrite the full-run cache. Bump `CACHE_VERSION` in `trigger.ts` when
+the runner or model flow changes.
 
 ## Models
 

@@ -1,8 +1,9 @@
 # Skill evaluation results
 
-## 2026-12-11
+## 2026-12-13
 
 Command: `bun run eval:skill`. Pro did not run: flash matched every case.
+The runner caches this result by the skill and case checksums in `last-run.json`.
 
 An earlier run against the same files had flash read `SKILL.md` for `unrelated`;
 pro corrected it. The no-trigger case is therefore not a stable margin on flash
