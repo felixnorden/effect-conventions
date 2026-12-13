@@ -35,7 +35,7 @@ npx @ftrdotdev/effect-conventions init --dry-run
 npx @ftrdotdev/effect-conventions init
 ```
 
-Node 22.18+ is required. `--dry-run` prints every file and command first. `init`
+Node 22.18+ is required, or Bun. `--dry-run` prints every file and command first. `init`
 installs the pinned packages (no separate add command), patches TypeScript and
 Oxlint, writes the configs and scripts, copies the skill, and ends with `doctor`.
 

@@ -100,9 +100,9 @@ static member and a name that hides the kind.
 
 Give a factory a default when its argument varies:
 `TuiConfigServiceLayer(path = getConfigPath())`. A source word before `Layer` says
-where the binding comes from. `Live`, `Impl`, `Default`, `Fake` and `Mock` say
-nothing the shapes do not, so the rule rejects them; `Test` is the one accepted
-variant.
+where the binding comes from. `Live`, `Impl`, `Default`, `Fake`, `Mock`, `Prod` and
+`Stub` say nothing the shapes do not; `With`, `Use` and `Make` do not at an edge.
+`Test` is the one accepted variant.
 
 ## One composition root per entrypoint
 
