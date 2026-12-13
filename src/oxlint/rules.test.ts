@@ -96,12 +96,81 @@ export class Holder extends Context.Service<Holder, {}>()("app/Holder") {
     expect(found).toHaveLength(0);
   });
 
+  it("reports a lower-case binding built by a .layer constructor", async () => {
+    const found = await lintRule(
+      LAYER_BINDING,
+      `import { ConfigProvider } from "effect";
+const configLayer = ConfigProvider.layer(ConfigProvider.fromUnknown({}));
+`,
+    );
+    expect(found).toHaveLength(1);
+  });
+
+  it("reports a lower-case binding whose .layer call is chained", async () => {
+    const found = await lintRule(
+      LAYER_BINDING,
+      `import { ConfigProvider } from "effect";
+const configLayer = ConfigProvider.layer(ConfigProvider.fromUnknown({})).pipe((layer) => layer);
+`,
+    );
+    expect(found).toHaveLength(1);
+  });
+
+  it("leaves a local layer helper alone", async () => {
+    const found = await lintRule(
+      LAYER_BINDING,
+      `${service}
+export const make = () => {
+  const testLayer = Layer.succeed(Store, { read: () => 1 });
+  return testLayer;
+};
+`,
+    );
+    expect(found).toHaveLength(0);
+  });
+
   it("reports the lower-case names layer and liveLayer", async () => {
     const found = await lintRule(
       LAYER_BINDING,
       `${service}
 export const layer = Layer.succeed(Store, { read: () => 1 });
 export const liveLayer = Layer.succeed(Store, { read: () => 2 });
+`,
+    );
+    expect(found).toHaveLength(2);
+  });
+
+  it("reports module-level testLayer, viewLayer, and configLayer", async () => {
+    const found = await lintRule(
+      LAYER_BINDING,
+      `${service}
+const testLayer = Layer.succeed(Store, { read: () => 1 });
+const viewLayer = Layer.succeed(Store, { read: () => 2 });
+const configLayer = Layer.succeed(Store, { read: () => 3 });
+`,
+    );
+    expect(found).toHaveLength(3);
+  });
+
+  it("rejects a variant word inside the stem", async () => {
+    const found = await lintRule(
+      LAYER_BINDING,
+      `${service}
+const StoreFakeConfigLayer = Layer.succeed(Store, { read: () => 1 });
+const StoreLiveTestLayer = Layer.succeed(Store, { read: () => 2 });
+const StoreTestFooLayer = Layer.succeed(Store, { read: () => 3 });
+const StoreTestWithLayer = Layer.succeed(Store, { read: () => 4 });
+`,
+    );
+    expect(found).toHaveLength(4);
+  });
+
+  it("rejects TestLayer and TestStoreLayer", async () => {
+    const found = await lintRule(
+      LAYER_BINDING,
+      `${service}
+const TestLayer = Layer.succeed(Store, { read: () => 1 });
+const TestStoreLayer = Layer.succeed(Store, { read: () => 2 });
 `,
     );
     expect(found).toHaveLength(2);

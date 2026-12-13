@@ -62,14 +62,25 @@ const isThisToLayerCall = (node: Node | undefined): boolean => {
   );
 };
 
+/** True when the call is a module's `.layer(…)` constructor. */
+const isLayerConstructorCall = (node: Node | undefined): boolean => {
+  if (node?.type !== "CallExpression") return false;
+  return memberPropertyName(nodeAt(node, "callee")) === "layer";
+};
+
 /** True when the expression builds, provides, or chains a `Layer` value. */
 const isLayerCall = (node: Node | undefined): boolean => {
   if (node === undefined) return false;
   if (node.type !== "CallExpression") return false;
-  if (isThisToLayerCall(node)) return true;
+  if (isThisToLayerCall(node) || isLayerConstructorCall(node)) return true;
   const name = calledName(node);
   if (name !== undefined && name.startsWith("Layer.")) return true;
-  // `Layer.mergeAll(…).pipe(Layer.provide(…))` and its neighbours.
+  // `Layer.succeed(…).pipe(…)`, `ConfigProvider.layer(…).pipe(…)` and their
+  // neighbours.
+  const callee = nodeAt(node, "callee");
+  if (callee?.type === "MemberExpression" && isLayerCall(nodeAt(callee, "object"))) {
+    return true;
+  }
   return nodesAt(node, "arguments").some(isLayerCall);
 };
 
@@ -111,34 +122,50 @@ const declaresLayer = (node: Node, initializer: Node | undefined): boolean =>
 /** `<Service>Layer`, with a capital first letter and the `Layer` suffix. */
 const LAYER_NAME = /^[A-Z][A-Za-z0-9]*Layer$/;
 
-/** A variant word before `Layer` that hides which of the four shapes it is. */
-const VARIANT_WORDS = [
-  "Test",
-  "Fake",
-  "Mock",
-  "Default",
-  "Prod",
-  "Live",
-  "Impl",
-  "Make",
-  "Stub",
-  "With",
-  "Use",
-];
+/** Variant words that hide the shape wherever they appear. */
+const ALWAYS_VARIANTS = ["Fake", "Mock", "Default", "Prod", "Live", "Impl", "Stub"];
 
-/** True when the stem starts with a variant word, as `TestFoo` or `LiveFoo`. */
-const startsWithVariantWord = (stem: string): boolean =>
-  VARIANT_WORDS.some((word) => stem.startsWith(word));
+/** Variant words that hide the shape at an edge, but can start a source phrase. */
+const EDGE_VARIANTS = ["With", "Use", "Make"];
 
-/** True when the stem ends with a variant word other than `Test`. */
-const endsWithVariantWord = (stem: string): boolean =>
-  VARIANT_WORDS.some((word) => word !== "Test" && stem.endsWith(word));
+/** Split a PascalCase stem into words: `MentionResolverOffline` and `HTTPServer`. */
+const wordsOfStem = (stem: string): readonly string[] =>
+  stem
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .split(" ");
 
 /** True when the name is not one of the four layer shapes. */
 const isVariantLayerName = (name: string): boolean => {
   if (!LAYER_NAME.test(name)) return true;
-  const stem = name.slice(0, -"Layer".length);
-  return startsWithVariantWord(stem) || endsWithVariantWord(stem);
+  const words = wordsOfStem(name.slice(0, -"Layer".length));
+  const testIndex = words.indexOf("Test");
+  // `Test` is the one accepted variant, and only as the final word after a
+  // service stem. `TestLayer` alone has no service.
+  if (testIndex !== -1 && (testIndex !== words.length - 1 || words.length === 1)) return true;
+  if (ALWAYS_VARIANTS.some((word) => words.includes(word))) return true;
+  const first = words[0];
+  const last = words[words.length - 1];
+  return (
+    (first !== undefined && EDGE_VARIANTS.includes(first)) ||
+    (last !== undefined && EDGE_VARIANTS.includes(last))
+  );
+};
+
+/** Node types that wrap a top-level declaration without changing its scope. */
+const MODULE_WRAPPERS = new Set([
+  "VariableDeclaration",
+  "ExportNamedDeclaration",
+  "ExportDefaultDeclaration",
+]);
+
+/** True when a declarator or function is a module-level binding. */
+const isModuleLevel = (node: Node): boolean => {
+  let current = nodeAt(node, "parent");
+  while (current !== undefined && MODULE_WRAPPERS.has(current.type)) {
+    current = nodeAt(current, "parent");
+  }
+  return current?.type === "Program";
 };
 
 const namingMessage = (name: string): string =>
@@ -187,7 +214,7 @@ export const layerBinding: RuleModule = {
       }
     };
 
-    /** Report a module-level layer binding whose name is not one of the three. */
+    /** Report a module-level layer binding whose name is not one of the four. */
     const checkBinding = (
       name: string | undefined,
       node: Node,
@@ -207,10 +234,12 @@ export const layerBinding: RuleModule = {
       },
       // `const AcmeLayer = Layer.succeed(…)` and `const acme = (x) => Layer.effect(…)`.
       VariableDeclarator: (node) => {
+        if (!isModuleLevel(node)) return;
         checkBinding(identifierName(nodeAt(node, "id")), node, nodeAt(node, "init"));
       },
       // `function acmeLayer() { return Layer.effect(…) }`.
       FunctionDeclaration: (node) => {
+        if (!isModuleLevel(node)) return;
         const name = identifierName(nodeAt(node, "id"));
         if (name === undefined || !returnsLayer(node)) return;
         if (isVariantLayerName(name)) context.report({ node, message: namingMessage(name) });
