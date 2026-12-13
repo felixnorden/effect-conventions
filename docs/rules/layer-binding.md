@@ -5,6 +5,9 @@
 A layer is a module-level binding named after its service. It is never a
 `static` member of the service class.
 
+The static check reads a service class's static members: a `Layer.*` call,
+`this.toLayer(…)`, or a `Layer.Layer` annotation. Anything else is left alone.
+
 ## Reports
 
 ```ts
@@ -20,19 +23,16 @@ export const tuiConfigLive = (path: string) => Layer.succeed(Store, { read: () =
 
 ## Why
 
-A `static` member is part of the class value, so every import that reaches the
-service keeps the layer and a bundler cannot drop it. A module-level `const` is
-dropped when nothing names it.
+A `static` member ships with every import of the service and cannot be
+tree-shaken; a module-level `const` is dropped when nothing names it.
 
-The name is read at the call site: `TrackerStoreLayer` names the service and the
-binding. `layer`, `liveLayer`, and the `Live`/`Impl`/`Default`/`Fake`/`Mock` words
-do not.
+The name is read at the call site: `TrackerStoreLayer` names the service.
+`layer`, `liveLayer`, and the `Live`/`Impl`/`Default` words do not.
 
 ## Fix
 
 ```ts
 export const TrackerStoreLayer = Layer.effect(TrackerStore, makeStore);
-export const TuiConfigServiceLayer = (path = getConfigPath()) => Layer.effect(…);
 export const TrackerStoreTestLayer = (store: Store) => Layer.succeed(TrackerStore, store);
 export const MentionResolverOfflineLayer = Layer.succeed(…);
 ```

@@ -71,6 +71,31 @@ export class Holder extends Context.Service<Holder, {}>()("app/Holder") {
     expect(found[0]?.message).toContain("Move it to module scope");
   });
 
+  it("reports a Command.Service layer built with this.toLayer", async () => {
+    const found = await lintRule(
+      LAYER_BINDING,
+      `import { Command, Effect } from "effect";
+export class StartExport extends Command.Service<StartExport>()("app/StartExport") {
+  static readonly layer = this.toLayer(Effect.succeed({}));
+}
+`,
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]?.message).toContain("static layer");
+  });
+
+  it("leaves a static non-layer member alone", async () => {
+    const found = await lintRule(
+      LAYER_BINDING,
+      `${service}
+export class Holder extends Context.Service<Holder, {}>()("app/Holder") {
+  static readonly version = 1;
+}
+`,
+    );
+    expect(found).toHaveLength(0);
+  });
+
   it("reports the lower-case names layer and liveLayer", async () => {
     const found = await lintRule(
       LAYER_BINDING,

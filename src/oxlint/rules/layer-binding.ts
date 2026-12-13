@@ -23,7 +23,14 @@
  * reaches the presets this package pins, drop the static check here and enable
  * the upstream rule; until then this rule is the only owner.
  */
-import { calledName, heritageMemberName, identifierName, nodeAt, nodesAt } from "../ast.ts";
+import {
+  calledName,
+  heritageMemberName,
+  identifierName,
+  memberPropertyName,
+  nodeAt,
+  nodesAt,
+} from "../ast.ts";
 import { docsUrl } from "../docs-url.ts";
 import type { Node, RuleModule } from "../types.ts";
 
@@ -44,10 +51,22 @@ const isLayerType = (node: Node | undefined): boolean => {
   return qualifiedName(nodeAt(node, "typeName")) === "Layer.Layer";
 };
 
+/** True when the call is `this.toLayer(…)`, the service class's layer builder. */
+const isThisToLayerCall = (node: Node | undefined): boolean => {
+  if (node?.type !== "CallExpression") return false;
+  const callee = nodeAt(node, "callee");
+  return (
+    callee?.type === "MemberExpression" &&
+    nodeAt(callee, "object")?.type === "ThisExpression" &&
+    memberPropertyName(callee) === "toLayer"
+  );
+};
+
 /** True when the expression builds, provides, or chains a `Layer` value. */
 const isLayerCall = (node: Node | undefined): boolean => {
   if (node === undefined) return false;
   if (node.type !== "CallExpression") return false;
+  if (isThisToLayerCall(node)) return true;
   const name = calledName(node);
   if (name !== undefined && name.startsWith("Layer.")) return true;
   // `Layer.mergeAll(…).pipe(Layer.provide(…))` and its neighbours.
