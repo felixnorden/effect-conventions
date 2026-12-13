@@ -116,6 +116,26 @@ const configLayer = ConfigProvider.layer(ConfigProvider.fromUnknown({})).pipe((l
     expect(found).toHaveLength(1);
   });
 
+  it("leaves an Effect wrapper with a layer argument alone", async () => {
+    const found = await lintRule(
+      LAYER_BINDING,
+      `import { Effect, Layer } from "effect";
+const program = Effect.provide({} as any, Layer.succeed({} as any, {}));
+`,
+    );
+    expect(found).toHaveLength(0);
+  });
+
+  it("reports a layer passed through the pipe function", async () => {
+    const found = await lintRule(
+      LAYER_BINDING,
+      `import { Layer, pipe } from "effect";
+const configLayer = pipe(Layer.succeed({} as any, {}));
+`,
+    );
+    expect(found).toHaveLength(1);
+  });
+
   it("leaves a local layer helper alone", async () => {
     const found = await lintRule(
       LAYER_BINDING,

@@ -81,7 +81,9 @@ const isLayerCall = (node: Node | undefined): boolean => {
   if (callee?.type === "MemberExpression" && isLayerCall(nodeAt(callee, "object"))) {
     return true;
   }
-  return nodesAt(node, "arguments").some(isLayerCall);
+  // `pipe(Layer.succeed(…), …)` is the one call that builds a layer from its
+  // arguments. Other calls may merely take a layer, as `Effect.provide` does.
+  return identifierName(callee) === "pipe" && nodesAt(node, "arguments").some(isLayerCall);
 };
 
 /** The type a `x: T` annotation wraps, when the annotation is present. */
