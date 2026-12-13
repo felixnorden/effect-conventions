@@ -44,7 +44,7 @@ import { ignorePatterns, recommended } from "@ftrdotdev/effect-conventions/oxlin
 export default defineConfig({ ignorePatterns, extends: [recommended] });
 ```
 
-Then check the result. `doctor` exits 1 on a missing or mismatched piece:
+Then check the result. `doctor` exits 1 when a required piece is missing or broken; a version drift is a warning:
 
 ```sh
 npx effect-conventions doctor

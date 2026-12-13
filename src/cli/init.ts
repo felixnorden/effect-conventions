@@ -26,7 +26,7 @@ import {
   detectPackageManager,
   execCommand,
   extendsSharedPreset,
-  findConfigFile,
+  findConfigFiles,
   insertLanguageServicePlugin,
   isJsonConfig,
   OXFMT_CONFIG_FILES,
@@ -205,8 +205,16 @@ export const runInit = (
       commands.push(commandLine(command));
       yield* note(`add ${Arr.join(specs, ", ")}`);
       if (options.install) {
-        if (options.dryRun) yield* note(`run ${commandLine(command)}`);
-        else yield* run(command, options.cwd);
+        if (options.dryRun) {
+          yield* note(`run ${commandLine(command)}`);
+        } else {
+          yield* run(command, options.cwd);
+          // The package manager just rewrote package.json. Read it back before
+          // the script edits below, or the final write drops the new entries.
+          const installed = yield* readJsonOrUndefined<Manifest>(manifestPath);
+          if (installed !== undefined) nextManifest = installed;
+          recordDependencies(missing);
+        }
       } else {
         recordDependencies(missing);
         yield* note("record them in package.json; run the install command when ready");
@@ -234,7 +242,8 @@ export const runInit = (
     // A JS/TS config that imports the preset needs no write; a JSON one cannot
     // import it. `--force` replaces an ESM config at its own path, never a JSON
     // or CommonJS one.
-    const existingLintConfig = yield* findConfigFile(options.cwd, OXLINT_CONFIG_FILES);
+    const lintConfigs = yield* findConfigFiles(options.cwd, OXLINT_CONFIG_FILES);
+    const existingLintConfig = lintConfigs[0];
     const lintName = existingLintConfig ?? "oxlint.config.ts";
     const lintPath = path.join(options.cwd, lintName);
     const lintText = existingLintConfig === undefined ? "" : yield* readTextOrEmpty(lintPath);
@@ -243,12 +252,21 @@ export const runInit = (
     const lintIsEsm =
       existingLintConfig === undefined || isEsmConfig(existingLintConfig, packageIsEsm);
     const writeLint =
-      existingLintConfig === undefined ||
-      (!lintIsJson && lintIsEsm && !lintHasPreset && options.force);
+      lintConfigs.length === 0 ||
+      (lintConfigs.length === 1 && !lintIsJson && lintIsEsm && !lintHasPreset && options.force);
     if (writeLint) {
       yield* note(`write ${lintName}`);
       if (!options.dryRun) yield* writeText(lintPath, LINT_CONFIG);
       wrote.push(lintName);
+    } else if (lintConfigs.length > 1) {
+      for (const file of lintConfigs) {
+        skipped.push({
+          file,
+          reason:
+            "more than one Oxlint config is present; Oxlint refuses a directory with two. " +
+            `Found: ${Arr.join(lintConfigs, ", ")}. Remove all but one.`,
+        });
+      }
     } else if (existingLintConfig !== undefined) {
       skipped.push({
         file: existingLintConfig,
@@ -265,13 +283,23 @@ export const runInit = (
       });
     }
 
-    const existingFmtConfig = yield* findConfigFile(options.cwd, OXFMT_CONFIG_FILES);
+    const fmtConfigs = yield* findConfigFiles(options.cwd, OXFMT_CONFIG_FILES);
+    const existingFmtConfig = fmtConfigs[0];
     const fmtName = existingFmtConfig ?? "oxfmt.config.ts";
     const fmtPath = path.join(options.cwd, fmtName);
     const fmtIsJson = existingFmtConfig !== undefined && isJsonConfig(existingFmtConfig);
     const fmtIsEsm =
       existingFmtConfig === undefined || isEsmConfig(existingFmtConfig, packageIsEsm);
-    if (existingFmtConfig !== undefined && (fmtIsJson || !fmtIsEsm || !options.force)) {
+    if (fmtConfigs.length > 1) {
+      for (const file of fmtConfigs) {
+        skipped.push({
+          file,
+          reason:
+            "more than one Oxfmt config is present; Oxfmt refuses a directory with two. " +
+            `Found: ${Arr.join(fmtConfigs, ", ")}. Remove all but one.`,
+        });
+      }
+    } else if (existingFmtConfig !== undefined && (fmtIsJson || !fmtIsEsm || !options.force)) {
       skipped.push({
         file: existingFmtConfig,
         reason: fmtIsJson

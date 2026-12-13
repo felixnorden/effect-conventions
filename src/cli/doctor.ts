@@ -12,9 +12,10 @@ import type { PlatformError } from "effect/PlatformError";
 import {
   declaredVersion,
   extendsSharedPreset,
-  findConfigFile,
+  findConfigFiles,
   installedPackageVersion,
   isJsonConfig,
+  OXFMT_CONFIG_FILES,
   OXLINT_CONFIG_FILES,
   readJsonOrUndefined,
   readTextOrEmpty,
@@ -122,22 +123,50 @@ export const runDoctor = (
     }
 
     // The config that carries the presets.
-    const lintConfigName = yield* findConfigFile(cwd, OXLINT_CONFIG_FILES);
+    const lintConfigs = yield* findConfigFiles(cwd, OXLINT_CONFIG_FILES);
+    const lintConfigName = lintConfigs[0];
     const lintConfig =
       lintConfigName === undefined ? "" : yield* readTextOrEmpty(path.join(cwd, lintConfigName));
-    checks.push(
-      lintConfigName === undefined
-        ? check("oxlint.config.ts", "fail", "missing")
-        : isJsonConfig(lintConfigName)
-          ? check(
-              lintConfigName,
-              "fail",
-              "a JSON Oxlint config cannot extend the shared preset; move it to oxlint.config.ts",
-            )
-          : extendsSharedPreset(lintConfig)
-            ? check(lintConfigName, "ok", "extends the shared preset")
-            : check(lintConfigName, "fail", "does not import @ftrdotdev/effect-conventions/oxlint"),
-    );
+    if (lintConfigs.length > 1) {
+      checks.push(
+        check(
+          "Oxlint config",
+          "fail",
+          `multiple configs found (${Arr.join(lintConfigs, ", ")}); Oxlint refuses a directory with two`,
+        ),
+      );
+    } else {
+      checks.push(
+        lintConfigName === undefined
+          ? check("oxlint.config.ts", "fail", "missing")
+          : isJsonConfig(lintConfigName)
+            ? check(
+                lintConfigName,
+                "fail",
+                "a JSON Oxlint config cannot extend the shared preset; move it to oxlint.config.ts",
+              )
+            : extendsSharedPreset(lintConfig)
+              ? check(lintConfigName, "ok", "extends the shared preset")
+              : check(
+                  lintConfigName,
+                  "fail",
+                  "does not import @ftrdotdev/effect-conventions/oxlint",
+                ),
+      );
+    }
+
+    // Oxfmt has the same one-config rule; report a competing pair even though
+    // its contents are not otherwise checked here.
+    const fmtConfigs = yield* findConfigFiles(cwd, OXFMT_CONFIG_FILES);
+    if (fmtConfigs.length > 1) {
+      checks.push(
+        check(
+          "Oxfmt config",
+          "fail",
+          `multiple configs found (${Arr.join(fmtConfigs, ", ")}); Oxfmt refuses a directory with two`,
+        ),
+      );
+    }
 
     // The diagnostic owner.
     const tsconfig = yield* readTextOrEmpty(path.join(cwd, "tsconfig.json"));
@@ -214,11 +243,20 @@ export const runDoctor = (
           ),
     );
 
-    // The integration every repository keeps: does the gate name the presets?
+    // The integration every repository keeps: does the gate run lint?
+    const checkScript = manifest.scripts?.check;
+    const checkRunsLint =
+      checkScript !== undefined && /\b(?:lint|effect-tsgo|oxlint)\b/.test(checkScript);
     checks.push(
-      manifest.scripts?.check === undefined
+      checkScript === undefined
         ? check("check script", "warn", "no check script; the gate does not run the presets")
-        : check("check script", "ok", manifest.scripts.check),
+        : checkRunsLint
+          ? check("check script", "ok", checkScript)
+          : check(
+              "check script",
+              "warn",
+              `does not run lint (${checkScript}); add the lint script to the gate`,
+            ),
     );
 
     return { checks, ok: Arr.every(checks, (entry) => entry.status !== "fail") };

@@ -100,6 +100,14 @@ describe("insertLanguageServicePlugin", () => {
     expect(second.reason).toContain("already listed");
   });
 
+  it("does nothing when plugins is not the first property", () => {
+    const withPlugins = `{\n  "compilerOptions": {\n    "strict": true,\n    "plugins": []\n  }\n}\n`;
+    const result = insertLanguageServicePlugin(withPlugins, { name: "@effect/language-service" });
+    expect(result.changed).toBe(false);
+    expect(result.reason).toContain("plugins array");
+    expect(result.text).toBe(withPlugins);
+  });
+
   it("does nothing when the file already holds a plugins array", () => {
     const withPlugins = `{\n  "compilerOptions": {\n    "plugins": []\n  }\n}\n`;
     const result = insertLanguageServicePlugin(withPlugins, { name: "@effect/language-service" });
@@ -267,6 +275,38 @@ describe("init", () => {
     expect(await readFile(skill, "utf8")).toContain("name: effect-conventions");
   });
 
+  it("keeps the dependencies a successful install wrote", async () => {
+    const directory = await makeRepository();
+    const bin = await mkdtemp(path.join(tmpdir(), "effect-conventions-bin-"));
+    directories.push(bin);
+    const fakeBun = `#!/usr/bin/env node
+const { readFileSync, writeFileSync } = require("node:fs");
+const manifest = JSON.parse(readFileSync("package.json", "utf8"));
+manifest.devDependencies ??= {};
+for (const spec of process.argv.slice(2)) {
+  if (spec === "add" || spec === "-d" || spec === "--save-dev") continue;
+  const at = spec.lastIndexOf("@");
+  const name = at > 0 ? spec.slice(0, at) : spec;
+  const version = at > 0 ? spec.slice(at + 1) : "latest";
+  manifest.devDependencies[name] = version;
+}
+writeFileSync("package.json", JSON.stringify(manifest, null, 2) + "\\n");
+`;
+    await writeFile(path.join(bin, "bun"), fakeBun, { mode: 0o755 });
+    const original = process.env.PATH;
+    process.env.PATH = `${bin}${path.delimiter}${original ?? ""}`;
+    try {
+      await init(directory, { install: true, patch: false, skill: false });
+    } finally {
+      process.env.PATH = original;
+    }
+
+    const manifest = await readManifest(directory);
+    expect(manifest.devDependencies?.["@ftrdotdev/effect-conventions"]).toBe("0.1.0");
+    expect(manifest.devDependencies?.["@effect/tsgo"]).toBe("0.76.2");
+    expect(manifest.devDependencies?.tsrs).toBe("7.1.0-rc.2");
+  });
+
   it("reports a failed command with its exit code", async () => {
     const directory = await makeRepository();
     const bin = await mkdtemp(path.join(tmpdir(), "effect-conventions-bin-"));
@@ -293,6 +333,45 @@ describe("init", () => {
 });
 
 describe("config discovery", () => {
+  it("reports every Oxlint config when two exist", async () => {
+    const directory = await makeRepository();
+    await writeFile(path.join(directory, ".oxlintrc.json"), "{}\n");
+    await writeFile(path.join(directory, "oxlint.config.ts"), "export default {};\n");
+
+    const result = await init(directory);
+
+    expect(result.wrote).not.toContain("oxlint.config.ts");
+    const skipped = result.skipped.map((entry) => entry.file);
+    expect(skipped).toEqual(expect.arrayContaining(["oxlint.config.ts", ".oxlintrc.json"]));
+    expect(existsSync(path.join(directory, ".oxlintrc.json"))).toBe(true);
+    expect(existsSync(path.join(directory, "oxlint.config.ts"))).toBe(true);
+
+    const report = await doctor(directory);
+    const entry = report.checks.find((check) => check.label === "Oxlint config");
+    expect(entry?.status).toBe("fail");
+    expect(entry?.detail).toContain("multiple configs");
+    expect(entry?.detail).toContain(".oxlintrc.json");
+    expect(entry?.detail).toContain("oxlint.config.ts");
+  });
+
+  it("reports every Oxfmt config when two exist", async () => {
+    const directory = await makeRepository();
+    await writeFile(path.join(directory, ".oxfmtrc.json"), "{}\n");
+    await writeFile(path.join(directory, "oxfmt.config.ts"), "export default {};\n");
+
+    const result = await init(directory);
+
+    expect(result.wrote).not.toContain("oxfmt.config.ts");
+    const skipped = result.skipped.map((entry) => entry.file);
+    expect(skipped).toEqual(expect.arrayContaining(["oxfmt.config.ts", ".oxfmtrc.json"]));
+    expect(existsSync(path.join(directory, "oxfmt.config.ts"))).toBe(true);
+
+    const report = await doctor(directory);
+    const entry = report.checks.find((check) => check.label === "Oxfmt config");
+    expect(entry?.status).toBe("fail");
+    expect(entry?.detail).toContain("multiple configs");
+  });
+
   it("refuses to write a TS config beside a JSON one", async () => {
     const directory = await makeRepository();
     await writeFile(path.join(directory, ".oxlintrc.json"), "{}\n");
@@ -504,6 +583,20 @@ describe("doctor", () => {
     const report = await doctor(directory, { skipPatch: true });
 
     expect(report.checks.find((entry) => entry.label === "patch")?.status).toBe("ok");
+  });
+
+  it("warns when the check script does not run lint", async () => {
+    const directory = await makeRepository();
+    const manifest = await readManifest(directory);
+    await writeFixtureJson(path.join(directory, "package.json"), {
+      ...manifest,
+      scripts: { ...manifest.scripts, check: "echo done" },
+    });
+
+    const report = await doctor(directory);
+    const entry = report.checks.find((check) => check.label === "check script");
+    expect(entry?.status).toBe("warn");
+    expect(entry?.detail).toContain("does not run lint");
   });
 
   it("reports a bare oxlint script as a warning", async () => {

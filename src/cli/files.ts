@@ -5,7 +5,7 @@
  * test can provide a layer instead of touching the disk, and `--dry-run` is one
  * flag on the reporter rather than a condition at each call site.
  */
-import { Array as Arr, Effect, FileSystem, Path, String as Str } from "effect";
+import { Array as Arr, Effect, FileSystem, Option, Path, String as Str } from "effect";
 import type { PlatformError } from "effect/PlatformError";
 
 import { InvalidJson } from "./errors.ts";
@@ -55,19 +55,19 @@ export const extendsSharedPreset = (text: string): boolean =>
 export const isJsonConfig = (name: string): boolean =>
   Str.endsWith(name, ".json") || Str.endsWith(name, ".jsonc");
 
-/** The first config file present in a directory, in the order given. */
-export const findConfigFile = (
+/** Every config file present in a directory, in the order given. */
+export const findConfigFiles = (
   cwd: string,
   names: readonly string[],
-): Effect.Effect<string | undefined, PlatformError, FileSystem.FileSystem | Path.Path> =>
+): Effect.Effect<readonly string[], PlatformError, FileSystem.FileSystem | Path.Path> =>
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    const found: string[] = [];
     for (const name of names) {
-      const present = yield* fileSystem.exists(path.join(cwd, name));
-      if (present) return name;
+      if (yield* fileSystem.exists(path.join(cwd, name))) found.push(name);
     }
-    return undefined;
+    return found;
   });
 
 /** The package manager the lockfile names, defaulting to Bun. */
@@ -203,6 +203,47 @@ export const readJsonOrUndefined = <T>(
     return yield* parseJson<T>(file, text);
   });
 
+/** Whether a JSONC object body has a top-level property with this key. */
+const hasTopLevelProperty = (body: string, key: string): boolean => {
+  let depth = 0;
+  for (let index = 0; index < body.length; index += 1) {
+    const char = body[index];
+    if (char === '"') {
+      const start = index + 1;
+      index += 1;
+      while (index < body.length) {
+        if (body[index] === "\\") index += 2;
+        else if (body[index] === '"') break;
+        else index += 1;
+      }
+      if (depth === 0 && Str.slice(body, start, index) === key) {
+        let next = index + 1;
+        while (next < body.length && /\s/.test(body[next] ?? "")) next += 1;
+        if (body[next] === ":") return true;
+      }
+      continue;
+    }
+    if (char === "/" && body[index + 1] === "/") {
+      const newline = Option.getOrElse(Str.indexOf(Str.slice(body, index + 2), "\n"), () => -1);
+      if (newline === -1) return false;
+      index = index + 2 + newline;
+      continue;
+    }
+    if (char === "/" && body[index + 1] === "*") {
+      const end = Option.getOrElse(Str.indexOf(Str.slice(body, index + 2), "*/"), () => -1);
+      if (end === -1) return false;
+      index = index + 2 + end + 1;
+      continue;
+    }
+    if (char === "{" || char === "[") depth += 1;
+    else if (char === "}" || char === "]") {
+      depth -= 1;
+      if (depth < 0) return false;
+    }
+  }
+  return false;
+};
+
 /**
  * Inserts the Effect language service plugin into a JSONC `tsconfig.json`.
  *
@@ -224,7 +265,7 @@ export const insertLanguageServicePlugin = (
   }
   const start = compilerOptions.index + compilerOptions[0].length;
   const body = Str.slice(text, start);
-  if (/^\s*"plugins"\s*:/.test(body)) {
+  if (hasTopLevelProperty(body, "plugins")) {
     return { text, changed: false, reason: "compilerOptions already holds a plugins array" };
   }
   const propertyIndent = /^\s*?\n([ \t]+)"/.exec(body)?.[1] ?? "  ";

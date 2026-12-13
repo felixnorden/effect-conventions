@@ -76,7 +76,8 @@ The manual path is [`docs/install.md`](docs/install.md). What must hold:
    `effect-tsgo oxlint --type-aware` instead.
 
 4. `npx effect-conventions doctor` reports the installed versions, the config,
-   the patch and the skill. It exits 1 on a missing or mismatched piece.
+   the patch and the skill. It exits 1 when a required piece is missing or broken;
+   a version drift is a warning.
 
 ## The ten rules, and the fix
 
