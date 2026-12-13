@@ -1,6 +1,6 @@
 {
   "name": "@ftrdotdev/effect-conventions",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Oxlint rules, presets, docs and a setup CLI for an opinionated set of Effect conventions on top of @effect/tsgo",
   "keywords": [
     "conventions",
@@ -72,9 +72,13 @@
     "test": "bun run build:plugin && bun test",
     "typecheck": "tsc --noEmit",
     "eval:skill": "bun run eval/trigger.ts",
-    "prepublishOnly": "bun run check"
+    "prepublishOnly": "bun run check",
+    "changeset": "changeset",
+    "version": "changeset version",
+    "release": "changeset publish"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.2.0",
     "@effect/platform-node": "4.2.1",
     "@effect/tsgo": "0.76.2",
     "@types/bun": "latest",

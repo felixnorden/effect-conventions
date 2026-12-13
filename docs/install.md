@@ -53,11 +53,15 @@ npx effect-conventions doctor
 ## By hand
 
 ```sh
-bun add -d @ftrdotdev/effect-conventions@0.1.0 \
-  @effect/tsgo@0.76.2 oxlint@1.97.0 oxlint-tsgolint@7.0.2009 \
+bun add -d @ftrdotdev/effect-conventions@0.1.1 \
+  @effect/tsgo@0.76.2 oxlint@1.97.0 \
   oxfmt@0.82.0 typescript@7.0.2 tsrs@7.1.0-rc.2
 npx effect-tsgo patch --typescript --oxlint
 ```
+
+`tsrs` is the default engine. For `tsgolint`, install
+`oxlint-tsgolint@7.0.2009` instead of `tsrs@7.1.0-rc.2`, and drop `--tsrs-lint`
+from the lint scripts.
 
 The `/oxlint` entry loads the `@effect/tsgo` presets, so `@effect/tsgo` must be
 installed; the by-hand command above installs it. `/oxlint/rules` does not need

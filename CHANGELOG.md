@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1
+
+### Patch Changes
+
+- Report `this.toLayer` and module `.layer` constructors, restrict layer naming to
+  module-level bindings, reject variant words inside PascalCase stems, and stop
+  treating arbitrary calls with a layer argument as layer bindings.
+
 ## 0.1.0
 
 First release.

@@ -24,6 +24,7 @@ page also resolves under
   - [The CLI](#the-cli)
   - [Docs](#docs)
   - [Versions](#versions)
+  - [Releases](#releases)
 
 ## Wiring a repository
 
@@ -155,3 +156,16 @@ global there has a replacement; the plugin and its tests are exempt.
 `src/cli/versions.ts` is the pin. `docs/versions.md`, `docs/install.md` and the
 README repeat it, and `src/docs.test.ts` fails when one drifts. Bump all four in
 one change, then run `bun run check`.
+
+### Releases
+
+Every change that ships needs a changeset:
+
+```sh
+bunx changeset
+```
+
+Commit the generated `.changeset/*.md`. `bun run version` applies the pending
+changesets to `package.json` and `CHANGELOG.md`; `bun run release` publishes and
+tags the result. Publishing needs npm 2FA. Do not edit `package.json`'s version
+by hand.
