@@ -7,7 +7,7 @@
  * the combinators. A local `ok` union re-derives one of them, badly: no
  * combinators, no `Match` support, and every call site writes its own guard.
  */
-import { booleanLiteral, nodeAt, nodesAt } from "../ast.ts";
+import { booleanLiteral, identifierName, nodeAt, nodesAt, stringLiteral } from "../ast.ts";
 import { docsUrl } from "../docs-url.ts";
 import type { Node, RuleModule } from "../types.ts";
 
@@ -19,7 +19,8 @@ const MESSAGE =
 const propertyNamed = (member: Node, name: string): Node | undefined => {
   if (member.type !== "TSPropertySignature") return undefined;
   const key = nodeAt(member, "key");
-  if (key?.type !== "Identifier" || key.name !== name) return undefined;
+  const keyName = identifierName(key) ?? stringLiteral(key);
+  if (keyName !== name) return undefined;
   return member;
 };
 
@@ -28,7 +29,7 @@ const okValue = (member: Node): boolean | undefined => {
   if (member.type !== "TSTypeLiteral") return undefined;
   for (const property of nodesAt(member, "members")) {
     const signature = propertyNamed(property, "ok");
-    if (signature === undefined) continue;
+    if (signature === undefined || signature.optional === true) continue;
     const annotation = nodeAt(nodeAt(signature, "typeAnnotation"), "typeAnnotation");
     if (annotation?.type !== "TSLiteralType") return undefined;
     return booleanLiteral(nodeAt(annotation, "literal"));

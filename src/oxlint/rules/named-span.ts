@@ -10,13 +10,24 @@
  * A helper inside a method uses `Effect.fnUntraced`, which is deliberately
  * unnamed: it belongs to its caller's span. That constructor is exempt.
  */
-import { identifierName, memberPropertyName, nodeAt, nodesAt, stringLiteral } from "../ast.ts";
+import {
+  identifierName,
+  memberPropertyName,
+  nodeAt,
+  nodesAt,
+  stringLiteral,
+  unwrapExpression,
+} from "../ast.ts";
 import { docsUrl } from "../docs-url.ts";
 import type { Node, RuleModule } from "../types.ts";
 
 /** True when the argument names a span: a string, or a template literal. */
-const namesSpan = (node: Node | undefined): boolean =>
-  node !== undefined && (stringLiteral(node) !== undefined || node.type === "TemplateLiteral");
+const namesSpan = (node: Node | undefined): boolean => {
+  const inner = unwrapExpression(node);
+  return (
+    inner !== undefined && (stringLiteral(inner) !== undefined || inner.type === "TemplateLiteral")
+  );
+};
 
 export const namedSpan: RuleModule = {
   meta: {

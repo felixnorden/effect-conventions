@@ -33,8 +33,29 @@ const isByIndexArray = (node: Node | undefined): boolean => {
 const isWriteTarget = (node: Node): boolean => {
   const parent = nodeAt(node, "parent");
   if (parent?.type === "AssignmentExpression" && parent.left === node) return true;
-  return parent?.type === "UpdateExpression" && parent.argument === node;
+  if (parent?.type === "UpdateExpression" && parent.argument === node) return true;
+  if (parent?.type === "ForOfStatement" && parent.left === node) return true;
+  if (parent?.type === "ForInStatement" && parent.left === node) return true;
+  if (parent?.type === "ArrayPattern") return true;
+  if (parent?.type === "RestElement" && parent.argument === node) return isWriteTarget(parent);
+  if (parent?.type === "AssignmentPattern" && parent.left === node) return isWriteTarget(parent);
+  return (
+    parent?.type === "Property" &&
+    parent.value === node &&
+    nodeAt(parent, "parent")?.type === "ObjectPattern"
+  );
 };
+
+/** True when a computed key can select an array element. */
+const isIndexKey = (node: Node | undefined): boolean => {
+  if (node?.type !== "Literal") return true;
+  if (typeof node.value === "number") return true;
+  return typeof node.value === "string" && /^\d+$/.test(node.value);
+};
+
+/** True when the member expression is a direct array element read. */
+const isElementRead = (node: Node): boolean =>
+  node.computed === true && isIndexKey(nodeAt(node, "property"));
 
 export const noByIndexRead: RuleModule = {
   meta: {
@@ -48,7 +69,7 @@ export const noByIndexRead: RuleModule = {
   },
   create: (context) => ({
     MemberExpression: (node) => {
-      if (node.computed !== true) return;
+      if (!isElementRead(node)) return;
       if (!isByIndexArray(nodeAt(node, "object"))) return;
       if (isWriteTarget(node)) return;
       context.report({

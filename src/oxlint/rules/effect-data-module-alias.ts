@@ -37,9 +37,11 @@ export const effectDataModuleAlias: RuleModule = {
   },
   create: (context) => ({
     ImportDeclaration: (node) => {
+      if (node.importKind === "type") return;
       if (stringLiteral(nodeAt(node, "source")) !== "effect") return;
       for (const specifier of nodesAt(node, "specifiers")) {
         if (specifier.type !== "ImportSpecifier") continue;
+        if (specifier.importKind === "type") continue;
         const imported = identifierName(nodeAt(specifier, "imported"));
         const local = identifierName(nodeAt(specifier, "local")) ?? imported;
         if (imported === undefined || local === undefined) continue;

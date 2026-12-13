@@ -19,7 +19,8 @@ export const textFor = (decision: SettleDecision): string => {
 ```
 
 It reports in a file that imports Effect when the discriminant is `kind`, `_tag`,
-`type` or `status` and every case returns a value.
+`type` or `status` and every case returns a value. Only a value import with a
+binding counts; `import type` and `import "effect"` do not.
 
 ## Why
 

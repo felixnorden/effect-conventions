@@ -27,8 +27,9 @@ const isMatchMember = (node: Node | undefined, name: (value: string) => boolean)
   return property !== undefined && name(property);
 };
 
-/** True when the pipe argument is a call to a fallback combinator. */
-const isFallbackCall = (node: Node | undefined): boolean =>
+/** True when the pipe argument is a fallback combinator, called or referenced. */
+const isFallbackArm = (node: Node | undefined): boolean =>
+  isMatchMember(node, (name) => FALLBACK_ARMS.has(name)) ||
   isMatchMember(nodeAt(node, "callee"), (name) => FALLBACK_ARMS.has(name));
 
 export const noFallbackBesideExhaustive: RuleModule = {
@@ -48,7 +49,7 @@ export const noFallbackBesideExhaustive: RuleModule = {
       const arms = nodesAt(node, "arguments");
       const exhaustive = arms.some((arm) => isMatchMember(arm, (name) => name === "exhaustive"));
       if (!exhaustive) return;
-      if (!arms.some(isFallbackCall)) return;
+      if (!arms.some(isFallbackArm)) return;
       context.report({
         node,
         message:

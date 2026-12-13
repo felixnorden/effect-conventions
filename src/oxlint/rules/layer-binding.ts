@@ -30,6 +30,7 @@ import {
   memberPropertyName,
   nodeAt,
   nodesAt,
+  unwrapExpression,
 } from "../ast.ts";
 import { docsUrl } from "../docs-url.ts";
 import type { Node, RuleModule } from "../types.ts";
@@ -70,20 +71,25 @@ const isLayerConstructorCall = (node: Node | undefined): boolean => {
 
 /** True when the expression builds, provides, or chains a `Layer` value. */
 const isLayerCall = (node: Node | undefined): boolean => {
-  if (node === undefined) return false;
-  if (node.type !== "CallExpression") return false;
-  if (isThisToLayerCall(node) || isLayerConstructorCall(node)) return true;
-  const name = calledName(node);
+  const inner = unwrapExpression(node);
+  if (inner === undefined) return false;
+  if (inner !== node) return isLayerCall(inner);
+  if (inner.type === "ConditionalExpression") {
+    return isLayerCall(nodeAt(inner, "consequent")) || isLayerCall(nodeAt(inner, "alternate"));
+  }
+  if (inner.type !== "CallExpression") return false;
+  if (isThisToLayerCall(inner) || isLayerConstructorCall(inner)) return true;
+  const name = calledName(inner);
   if (name !== undefined && name.startsWith("Layer.")) return true;
   // `Layer.succeed(…).pipe(…)`, `ConfigProvider.layer(…).pipe(…)` and their
   // neighbours.
-  const callee = nodeAt(node, "callee");
+  const callee = nodeAt(inner, "callee");
   if (callee?.type === "MemberExpression" && isLayerCall(nodeAt(callee, "object"))) {
     return true;
   }
   // `pipe(Layer.succeed(…), …)` is the one call that builds a layer from its
   // arguments. Other calls may merely take a layer, as `Effect.provide` does.
-  return identifierName(callee) === "pipe" && nodesAt(node, "arguments").some(isLayerCall);
+  return identifierName(callee) === "pipe" && nodesAt(inner, "arguments").some(isLayerCall);
 };
 
 /** The type a `x: T` annotation wraps, when the annotation is present. */
@@ -182,10 +188,14 @@ const staticMessage = (name: string, className: string): string =>
 
 /** The class name a heritage clause declares, when it is a service tag. */
 const serviceClassName = (node: Node): string | undefined => {
-  if (node.type !== "ClassDeclaration") return undefined;
+  if (node.type !== "ClassDeclaration" && node.type !== "ClassExpression") return undefined;
   const member = heritageMemberName(nodeAt(node, "superClass"));
   if (member !== "Service" && member !== "Tag") return undefined;
-  return identifierName(nodeAt(node, "id"));
+  const declared = identifierName(nodeAt(node, "id"));
+  if (declared !== undefined) return declared;
+  const parent = nodeAt(node, "parent");
+  if (parent?.type !== "VariableDeclarator") return undefined;
+  return identifierName(nodeAt(parent, "id"));
 };
 
 export const layerBinding: RuleModule = {
@@ -203,7 +213,12 @@ export const layerBinding: RuleModule = {
     const checkStaticMembers = (node: Node, className: string): void => {
       for (const member of nodesAt(nodeAt(node, "body"), "body")) {
         if (member.static !== true) continue;
-        const name = identifierName(nodeAt(member, "key"));
+        const key = nodeAt(member, "key");
+        const name =
+          identifierName(key) ??
+          (key?.type === "PrivateIdentifier" && typeof key.name === "string"
+            ? key.name
+            : undefined);
         if (name === undefined) continue;
         const value = nodeAt(member, "value");
         const isLayer =
@@ -230,6 +245,11 @@ export const layerBinding: RuleModule = {
 
     return {
       ClassDeclaration: (node) => {
+        const className = serviceClassName(node);
+        if (className === undefined) return;
+        checkStaticMembers(node, className);
+      },
+      ClassExpression: (node) => {
         const className = serviceClassName(node);
         if (className === undefined) return;
         checkStaticMembers(node, className);

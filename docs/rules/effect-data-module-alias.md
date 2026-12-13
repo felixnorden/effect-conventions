@@ -45,8 +45,9 @@ are the same call.
 
 ## Exceptions
 
-A shim that re-exports the global under the same name on purpose. Suppress with
-the shim named in the reason.
+A type-only import is left alone: it does not remove the runtime global. A shim
+that re-exports the global under the same name on purpose. Suppress with the
+shim named in the reason.
 
 ## Upstream
 

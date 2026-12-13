@@ -36,8 +36,8 @@ export const inlineServiceShape: RuleModule = {
       url: docsUrl("inline-service-shape"),
     },
   },
-  create: (context) => ({
-    ClassDeclaration: (node) => {
+  create: (context) => {
+    const checkClass = (node: Node): void => {
       // `Context.Service<Self, Shape>()("key")` and
       // `Context.Tag("key")<Self, Shape>()` both put the shape second; the
       // function forms put it first and have arguments on the same call.
@@ -59,17 +59,22 @@ export const inlineServiceShape: RuleModule = {
         context.report({ node: call, message: MESSAGE });
         return;
       }
-    },
-    // `const Store = Context.Service<Shape>("key")`.
-    VariableDeclarator: (node) => {
-      const initializer = nodeAt(node, "init");
-      const base = calledName(initializer);
-      if (base === undefined || !TAG_CALLS.has(base)) return;
-      const params = typeArguments(initializer);
-      if (params.length !== 1) return;
-      const shape = params[0];
-      if (shape === undefined || isInlineShape(shape)) return;
-      context.report({ node: initializer ?? node, message: MESSAGE });
-    },
-  }),
+    };
+
+    return {
+      ClassDeclaration: checkClass,
+      ClassExpression: checkClass,
+      // `const Store = Context.Service<Shape>("key")`.
+      VariableDeclarator: (node) => {
+        const initializer = nodeAt(node, "init");
+        const base = calledName(initializer);
+        if (base === undefined || !TAG_CALLS.has(base)) return;
+        const params = typeArguments(initializer);
+        if (params.length !== 1) return;
+        const shape = params[0];
+        if (shape === undefined || isInlineShape(shape)) return;
+        context.report({ node: initializer ?? node, message: MESSAGE });
+      },
+    };
+  },
 };

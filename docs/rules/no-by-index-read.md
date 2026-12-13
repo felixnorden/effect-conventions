@@ -14,7 +14,9 @@ const tag = walk.byIndex[index]; // reported
 ```
 
 Every computed read of a binding named `byIndex` or ending in `ByIndex`. A write
-is left alone, because that is how the walk builds the array.
+is left alone, because that is how the walk builds the array. That includes a
+destructuring, `for…of` or `for…in` target. A named property such as `length` is
+not an element read.
 
 ## Why
 

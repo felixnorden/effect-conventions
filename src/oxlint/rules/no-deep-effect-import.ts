@@ -15,7 +15,7 @@
  */
 import { nodeAt, stringLiteral } from "../ast.ts";
 import { docsUrl } from "../docs-url.ts";
-import type { RuleModule } from "../types.ts";
+import type { Node, RuleModule } from "../types.ts";
 
 /** Modules the `effect` root exports, so a deep path means drift. */
 const STABLE_EFFECT_MODULES = new Set([
@@ -31,6 +31,19 @@ const STABLE_EFFECT_MODULES = new Set([
   "String",
 ]);
 
+/** The extensions a bundler may add to a deep module path. */
+const MODULE_EXTENSION = /\.(?:c|m)?(?:j|t)s$/;
+
+/** The stable module a source specifier names, when it names one. */
+const stableModule = (
+  source: Node | undefined,
+): { specifier: string; module: string } | undefined => {
+  const specifier = stringLiteral(source);
+  if (specifier === undefined || !specifier.startsWith("effect/")) return undefined;
+  const module = specifier.slice("effect/".length).replace(MODULE_EXTENSION, "");
+  return STABLE_EFFECT_MODULES.has(module) ? { specifier, module } : undefined;
+};
+
 export const noDeepEffectImport: RuleModule = {
   meta: {
     type: "suggestion",
@@ -41,19 +54,26 @@ export const noDeepEffectImport: RuleModule = {
       url: docsUrl("no-deep-effect-import"),
     },
   },
-  create: (context) => ({
-    ImportDeclaration: (node) => {
-      const specifier = stringLiteral(nodeAt(node, "source"));
-      if (specifier === undefined || !specifier.startsWith("effect/")) return;
-      const module = specifier.slice("effect/".length);
-      if (!STABLE_EFFECT_MODULES.has(module)) return;
-      context.report({
-        node,
-        message:
-          `Import ${module} from "effect" instead of "${specifier}": ` +
-          `\`import { ${module} } from "effect"\` and reach its members as \`${module}.<member>\`. ` +
-          "The root export is stable; the internal path is not.",
-      });
-    },
-  }),
+  create: (context) => {
+    const checkSource =
+      (verb: "Import" | "Re-export") =>
+      (node: Node): void => {
+        const found = stableModule(nodeAt(node, "source"));
+        if (found === undefined) return;
+        context.report({
+          node,
+          message:
+            `${verb} ${found.module} from "effect" instead of "${found.specifier}": ` +
+            `\`import { ${found.module} } from "effect"\` and reach its members as ` +
+            `\`${found.module}.<member>\`. The root export is stable; the internal path is not.`,
+        });
+      };
+
+    return {
+      ImportDeclaration: checkSource("Import"),
+      ExportNamedDeclaration: checkSource("Re-export"),
+      ExportAllDeclaration: checkSource("Re-export"),
+      ImportExpression: checkSource("Import"),
+    };
+  },
 };

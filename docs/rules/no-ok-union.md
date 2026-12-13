@@ -15,6 +15,9 @@ export type Read = { ok: true; value: Item } | { ok: false; reason: string };
 export const read = (): { ok: true } | { ok: false } => ({ ok: true });
 ```
 
+The `ok` property must be required; `ok?:` is not a discriminated arm. A string
+key such as `"ok"` counts the same as `ok`.
+
 ## Why
 
 `Result` carries the narrowing (`isSuccess`, `isFailure`), the constructors

@@ -97,32 +97,36 @@ export const heritageMemberName = (node: Node | undefined): string | undefined =
   return undefined;
 };
 
-/** True when the file imports anything from `effect` or one of its modules. */
+/** The expression inside a type-only wrapper, unwrapped. */
+export const unwrapExpression = (node: Node | undefined): Node | undefined => {
+  let current = node;
+  while (
+    current !== undefined &&
+    (current.type === "TSAsExpression" ||
+      current.type === "TSSatisfiesExpression" ||
+      current.type === "TSNonNullExpression" ||
+      current.type === "TSTypeAssertion" ||
+      current.type === "TSInstantiationExpression" ||
+      current.type === "ParenthesizedExpression")
+  ) {
+    current = nodeAt(current, "expression");
+  }
+  return current;
+};
+
+/**
+ * True when the file imports a value from `effect` or one of its modules.
+ * A type-only import and a bare side-effect import do not make `Match` usable.
+ */
 export const importsEffect = (program: Node | undefined): boolean =>
   nodesAt(program, "body").some((statement) => {
     if (statement.type !== "ImportDeclaration") return false;
+    if (statement.importKind === "type") return false;
+    const specifiers = nodesAt(statement, "specifiers");
+    if (!specifiers.some((specifier) => specifier.importKind !== "type")) return false;
     const source = stringLiteral(nodeAt(statement, "source"));
     return source === "effect" || (source?.startsWith("effect/") ?? false);
   });
-
-/** Names of the same-file top-level `const` bindings. */
-export const topLevelConstNames = (program: Node | undefined): readonly string[] => {
-  const names: string[] = [];
-  for (const statement of nodesAt(program, "body")) {
-    const declaration =
-      statement.type === "VariableDeclaration"
-        ? statement
-        : statement.type === "ExportNamedDeclaration"
-          ? nodeAt(statement, "declaration")
-          : undefined;
-    if (declaration?.type !== "VariableDeclaration") continue;
-    for (const declarator of nodesAt(declaration, "declarations")) {
-      const name = identifierName(nodeAt(declarator, "id"));
-      if (name !== undefined) names.push(name);
-    }
-  }
-  return names;
-};
 
 /** `SettleDecision` becomes `SETTLE_DECISION`, a constructor object's name. */
 export const screamingSnake = (typeName: string): string =>

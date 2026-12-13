@@ -2,8 +2,7 @@
 
 `@ftrdotdev/effect-conventions/no-deep-effect-import` · warning in `recommended`, error in `strict`
 
-Import a stable Effect module from the `effect` root. The rule covers ten
-modules:
+Import a stable Effect module from the `effect` root. The rule covers ten modules:
 `Array`, `Effect`, `Match`, `Number`, `Option`, `Order`, `Record`, `Result`,
 `Schema`, `String`.
 
@@ -14,11 +13,13 @@ import { Result } from "effect/Result";
 import type { Schema } from "effect/Schema";
 ```
 
+Re-exports, dynamic imports, and a `.js` suffix are reported the same way.
+
 ## Why
 
-The root re-exports each of these as a namespace (`export * as Result from
-"./Result.ts"` in `effect/dist/index.d.ts`). A deep path loads the module
-itself, which exports its members directly and has no binding named `Result`, so
+The root re-exports each of these as a namespace (`export * as Result from "./Result.ts"`
+in `effect/dist/index.d.ts`). A deep path loads the module itself, which exports
+its members directly and has no binding named `Result`, so
 `import { Result } from "effect/Result"` does not compile, and `Result.succeed`
 has no module to come from.
 

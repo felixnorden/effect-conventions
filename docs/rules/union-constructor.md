@@ -15,7 +15,8 @@ export type SettleDecision =
 ```
 
 It reports an exported union of two or more arms where every arm declares a
-string `kind`.
+string `kind`. Every arm must be an object type; an extra `| null` is not a kind
+union. An empty constructor object does not satisfy the rule.
 
 ## Why
 
