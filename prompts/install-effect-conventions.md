@@ -17,9 +17,9 @@ Scope: ${@:-the repository root}. Run from there, or add `--cwd <scope>`.
   or `.oxlintrc.json(c)`; Oxfmt: `oxfmt.config.{ts,mts,cts,js,mjs,cjs}` or
   `.oxfmtrc.json(c)`. Report every name; both tools refuse two.
 - `tsconfig.json` for an existing `@effect/language-service` block.
-- The engine in `devDependencies`: `tsrs` (default) or `oxlint-tsgolint`. Use
-  `--engine tsgolint` only where `tsrs` is unavailable. Report an existing
-  `oxlint-tsgolint` before replacing it.
+- The engine in `devDependencies`: `oxlint-tsgolint` (default) or `tsrs`. `init`
+  reuses an existing `tsrs`; use `--engine tsrs` to opt in when it is absent.
+  Report an existing `oxlint-tsgolint` before replacing it.
 - Whether the repo deliberately uses `rulesOnly` (`/oxlint/rules`). That is a
   lower level, not a partial install; confirm before adding the full preset.
 
@@ -61,9 +61,10 @@ What good looks like:
 
 Use the repository manager: `bunx`/`bun run`, `pnpm exec`/`pnpm run`,
 `yarn`/`yarn run`, or `npx`/`npm run`. `doctor` must report the tested
-combination. `lint` must run through `effect-tsgo` with the selected engine
-(`--tsrs-lint` for `tsrs`, no flag for `tsgolint`), never bare `oxlint`, and
-must deny warnings. `fmt:check` must pass.
+combination. `lint` must run through `effect-tsgo`, not bare `oxlint`: default
+`effect-tsgo oxlint`, opt-in `tsrs` through `effect-tsgo --tsrs-lint oxlint`.
+The pinned `0.76.2` bare binary misses type-aware Effect rules even after
+`postinstall`. `lint` must deny warnings, and `fmt:check` must pass.
 
 ## 4. Fix the findings
 

@@ -27,6 +27,7 @@ import {
   execCommand,
   extendsSharedPreset,
   findConfigFiles,
+  installedPackageVersion,
   insertLanguageServicePlugin,
   isJsonConfig,
   OXFMT_CONFIG_FILES,
@@ -49,7 +50,7 @@ import {
 export interface InitOptions {
   readonly cwd: string;
   readonly version: string;
-  readonly engine: Engine;
+  readonly engine?: Engine | undefined;
   readonly dryRun: boolean;
   readonly install: boolean;
   readonly patch: boolean;
@@ -166,6 +167,18 @@ export const runInit = (
       });
     }
 
+    let engine: Engine = options.engine ?? "tsgolint";
+    if (options.engine === undefined) {
+      const existingLint = manifest.scripts?.lint;
+      if (
+        (existingLint !== undefined && Str.includes(existingLint, "--tsrs-lint")) ||
+        declaredVersion(manifest, "tsrs") !== undefined ||
+        (yield* installedPackageVersion(options.cwd, "tsrs")) !== undefined
+      ) {
+        engine = "tsrs";
+      }
+    }
+
     const packageIsEsm = manifest.type === "module";
     const manager: PackageManager = yield* detectPackageManager(options.cwd);
     yield* note(`package manager: ${manager}`);
@@ -188,7 +201,7 @@ export const runInit = (
     // 1. The dependencies, at the tested versions.
     const wanted = [
       { name: "@ftrdotdev/effect-conventions", version: options.version },
-      ...Arr.map(installedPackages(options.engine), (name) => ({
+      ...Arr.map(installedPackages(engine), (name) => ({
         name,
         version: PINNED[name],
       })),
@@ -221,7 +234,7 @@ export const runInit = (
       }
     }
 
-    // 2. The patch, which is what makes a bare `tsc` and `oxlint` see the rules.
+    // 2. The patch, which installs the patched TypeScript and Oxlint binding/types.
     if (options.patch) {
       const patchCommand = execCommand(manager, "effect-tsgo", [
         "patch",
@@ -333,7 +346,7 @@ export const runInit = (
     // 5. The scripts, keeping every one that already exists.
     const nextScripts: Record<string, string> = { ...nextManifest.scripts };
     const addedScripts: string[] = [];
-    for (const [name, command] of Rec.toEntries(scripts(options.engine))) {
+    for (const [name, command] of Rec.toEntries(scripts(engine))) {
       const existing = nextScripts[name];
       if (existing !== undefined) {
         // A repository script wins, and the summary says what to append: a

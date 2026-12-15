@@ -22,14 +22,14 @@ step. `init` runs from the repository root and:
 7. copies the skill into `.agents/skills/effect-conventions/`;
 8. runs `doctor` and exits with its verdict.
 
-| Flag                | Effect                                                 |
-| ------------------- | ------------------------------------------------------ |
-| `--dry-run`         | Print every file and command, change nothing           |
-| `--no-install`      | Write the files and the manifest edits, run no command |
-| `--no-patch`        | Skip `effect-tsgo patch`                               |
-| `--no-skill`        | Do not copy the skill                                  |
-| `--force`           | Replace an ESM config; JSON and CommonJS stay          |
-| `--engine tsgolint` | Use `tsgolint` where `tsrs` is unavailable             |
+| Flag            | Effect                                                                          |
+| --------------- | ------------------------------------------------------------------------------- |
+| `--dry-run`     | Print every file and command, change nothing                                    |
+| `--no-install`  | Write the files and the manifest edits, run no command                          |
+| `--no-patch`    | Skip `effect-tsgo patch`                                                        |
+| `--no-skill`    | Do not copy the skill                                                           |
+| `--force`       | Replace an ESM config; JSON and CommonJS stay                                   |
+| `--engine tsrs` | Use `tsrs`; otherwise reuse an installed `tsrs` or default to `oxlint-tsgolint` |
 
 `init` refuses to overwrite an existing config it did not write, and prints what
 to add instead. That includes the JSON forms: Oxlint reads `.oxlintrc.json` and
@@ -54,14 +54,16 @@ npx effect-conventions doctor
 
 ```sh
 bun add -d @ftrdotdev/effect-conventions@0.1.1 \
-  @effect/tsgo@0.76.2 oxlint@1.97.0 \
-  oxfmt@0.82.0 typescript@7.0.2 tsrs@7.1.0-rc.2
+  @effect/tsgo@0.76.2 oxlint@1.97.0 oxlint-tsgolint@7.0.2009 \
+  oxfmt@0.82.0 typescript@7.0.2
 npx effect-tsgo patch --typescript --oxlint
 ```
 
-`tsrs` is the default engine. For `tsgolint`, install
-`oxlint-tsgolint@7.0.2009` instead of `tsrs@7.1.0-rc.2`, and drop `--tsrs-lint`
-from the lint scripts.
+`oxlint-tsgolint` is the default engine; run `effect-tsgo oxlint` so the patched
+binding loads (a bare `oxlint` still misses type-aware Effect rules on the pinned
+`0.76.2`). For the opt-in `tsrs` engine, install `tsrs@7.1.0-rc.2` instead of
+`oxlint-tsgolint@7.0.2009` and use `effect-tsgo --tsrs-lint oxlint` scripts.
+`init` reuses `tsrs` when the repository already has it.
 
 The `/oxlint` entry loads the `@effect/tsgo` presets, so `@effect/tsgo` must be
 installed; the by-hand command above installs it. `/oxlint/rules` does not need
@@ -107,8 +109,8 @@ export default defineConfig({ ignorePatterns: ["**/dist/**"] });
 ```json
 {
   "scripts": {
-    "lint": "effect-tsgo --tsrs-lint oxlint --type-aware --deny-warnings --ignore-pattern \"node_modules/**\" .",
-    "lint:fix": "effect-tsgo --tsrs-lint oxlint --type-aware --fix --deny-warnings --ignore-pattern \"node_modules/**\" .",
+    "lint": "effect-tsgo oxlint --type-aware --deny-warnings --ignore-pattern \"node_modules/**\" .",
+    "lint:fix": "effect-tsgo oxlint --type-aware --fix --deny-warnings --ignore-pattern \"node_modules/**\" .",
     "fmt": "oxfmt .",
     "fmt:check": "oxfmt --check .",
     "postinstall": "effect-tsgo patch --typescript --oxlint",

@@ -20,7 +20,7 @@ export const PINNED = {
 export type PinnedPackage = keyof typeof PINNED;
 
 /** The type-aware engine the lint scripts call. */
-export type Engine = "tsrs" | "tsgolint";
+export type Engine = "tsgolint" | "tsrs";
 
 /** Packages `init` adds, in the order the version list reads. */
 export const installedPackages = (engine: Engine): readonly PinnedPackage[] =>
@@ -29,7 +29,10 @@ export const installedPackages = (engine: Engine): readonly PinnedPackage[] =>
     : ["@effect/tsgo", "oxfmt", "oxlint", "oxlint-tsgolint", "typescript"];
 
 /**
- * The lint command, run through the wrapper that loads the patched binding.
+ * The lint command. Both engines run through `effect-tsgo`: it loads the
+ * patched Oxlint binding and selects `oxlint-tsgolint` or, with `--tsrs-lint`,
+ * the patched `tsrs` build. A bare `oxlint` fails type-aware Effect rules on
+ * the pinned `@effect/tsgo@0.76.2` even after `patch`.
  *
  * `--ignore-pattern "node_modules/**"` is load-bearing: a walk that reaches
  * `node_modules` finds a dependency's own `oxlint.config.ts`, which registers

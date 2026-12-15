@@ -75,10 +75,10 @@ export const runDoctor = (
     checks.push(
       check(
         "type-aware engine",
-        engine === "tsrs" ? "ok" : "warn",
+        "ok",
         engine === "tsrs"
           ? "tsrs, through `effect-tsgo --tsrs-lint`"
-          : "tsgolint, through `effect-tsgo`; tsrs starts faster where it is available",
+          : "tsgolint, through `effect-tsgo`",
       ),
     );
 

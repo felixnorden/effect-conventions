@@ -76,7 +76,7 @@ upstream `recommended` preset. `strict` raises every rule this package enables t
 ## CLI
 
 ```sh
-effect-conventions init [--dry-run] [--no-install] [--no-patch] [--no-skill] [--force] [--engine tsrs|tsgolint]
+effect-conventions init [--dry-run] [--no-install] [--no-patch] [--no-skill] [--force] [--engine tsgolint|tsrs]
 effect-conventions doctor
 effect-conventions print-prompt
 effect-conventions prompt-path
@@ -90,8 +90,7 @@ Pinned and tested together: `@effect/tsgo@0.76.2`, `oxlint@1.97.0`,
 [`docs/versions.md`](docs/versions.md) lists the supported sets and the upgrade
 procedure.
 
-Run the linter through `effect-tsgo`, not the bare `oxlint` binary, and pass
-`--ignore-pattern "node_modules/**"` when the path is `.`.
+Run the linter through `effect-tsgo`: default `effect-tsgo oxlint ...`; `init --engine tsrs` (or an existing `tsrs` install) uses `--tsrs-lint`. Pass `--ignore-pattern "node_modules/**"` when the path is `.`.
 
 ## Working here
 

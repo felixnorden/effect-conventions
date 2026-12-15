@@ -65,15 +65,18 @@ The manual path is [`docs/install.md`](docs/install.md). What must hold:
    Oxlint is the only owner of the Effect diagnostics; the official setup guide
    recommends the same so a finding does not appear twice.
 
-3. Run the linter through `effect-tsgo`, not the bare `oxlint` binary:
+3. The default engine is `oxlint-tsgolint`; `postinstall` patches Oxlint, but run
+   it through `effect-tsgo` because the pinned `0.76.2` bare binary still misses
+   type-aware Effect rules:
 
    ```sh
-   effect-tsgo --tsrs-lint oxlint --type-aware --deny-warnings --ignore-pattern "node_modules/**" .
+   effect-tsgo oxlint --type-aware --deny-warnings --ignore-pattern "node_modules/**" .
    ```
 
-   The wrapper loads the patched binding into the process it starts. On a
-   platform without `tsrs`, `init --engine tsgolint` writes
-   `effect-tsgo oxlint --type-aware` instead.
+   `init --engine tsrs`, or a repository that already has `tsrs`, writes
+   `effect-tsgo --tsrs-lint oxlint --type-aware` instead; the wrapper selects
+   the patched `tsrs` build. On a read-only package store, the same commands work
+   without patching.
 
 4. `npx effect-conventions doctor` reports the installed versions, the config,
    the patch and the skill. It exits 1 when a required piece is missing or broken;

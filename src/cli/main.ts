@@ -24,7 +24,7 @@ interface InitConfig {
   readonly noPatch: boolean;
   readonly noSkill: boolean;
   readonly force: boolean;
-  readonly engine: Engine;
+  readonly engine: Option.Option<Engine>;
   readonly cwd: Option.Option<string>;
 }
 
@@ -98,7 +98,7 @@ const handleInit = Effect.fn("Command.init")(function* (config: InitConfig) {
   const result = yield* runInit({
     cwd,
     version,
-    engine: config.engine,
+    engine: Option.getOrUndefined(config.engine),
     dryRun: config.dryRun,
     install: !config.noInstall,
     patch: !config.noPatch,
@@ -138,7 +138,7 @@ const initCommand = Command.make(
     noPatch: Flag.Boolean("no-patch").pipe(Flag.withDefault(false)),
     noSkill: Flag.Boolean("no-skill").pipe(Flag.withDefault(false)),
     force: Flag.Boolean("force").pipe(Flag.withDefault(false)),
-    engine: Flag.Literals("engine", ["tsrs", "tsgolint"]).pipe(Flag.withDefault("tsrs")),
+    engine: Flag.optional(Flag.Literals("engine", ["tsgolint", "tsrs"])),
     cwd: Flag.optional(Flag.String("cwd")),
   },
   handleInit,

@@ -21,20 +21,25 @@ Oxlint `1.94.0`, `1.96.0`, `1.97.0`. A version outside those lists is not a
 supported pair, whatever the package manager resolves. `doctor` reports a version
 difference as a warning; a warning is not a supported pair.
 
-## Type-aware linting: `tsrs` or `tsgolint`
+## Type-aware linting: `tsgolint` (default) or `tsrs`
 
-| Command                                       | Engine     | Use when                                |
-| --------------------------------------------- | ---------- | --------------------------------------- |
-| `effect-tsgo --tsrs-lint oxlint --type-aware` | `tsrs`     | Default here: one binary, no `tsgolint` |
-| `effect-tsgo oxlint --type-aware`             | `tsgolint` | `tsrs` is unavailable for the platform  |
+| Command                                       | Engine     | Use when                                                         |
+| --------------------------------------------- | ---------- | ---------------------------------------------------------------- |
+| `effect-tsgo oxlint --type-aware`             | `tsgolint` | Default: wrapper loads the patched binding and `oxlint-tsgolint` |
+| `effect-tsgo --tsrs-lint oxlint --type-aware` | `tsrs`     | Opt-in: runs type-aware rules on `tsrs` through the wrapper      |
 
 Both produce the same diagnostics; the config does not change. `tsrs` does not
 read `tsgolint`'s Go profiling variables (`OXLINT_TSGOLINT_TRACE`,
 `OXLINT_TSGOLINT_CPU`, `OXLINT_TSGOLINT_HEAP`, `OXLINT_TSGOLINT_ALLOCS`).
 
-Run the linter through `effect-tsgo`, not the bare `oxlint` binary. The wrapper
-loads the patched binding into the process it starts; a bare `oxlint --type-aware`
-can fail with `Unknown plugin: 'effecttsgo'` even after `effect-tsgo patch`.
+`postinstall` runs `effect-tsgo patch --typescript --oxlint`. On the pinned
+`@effect/tsgo@0.76.2`, run the default path through `effect-tsgo oxlint`: a bare
+`oxlint` still fails type-aware Effect rules with `unknown rule: effecttsgo/...`
+even after `patch`, because the wrapper supplies the patched linter path. The
+upstream Oxlint setup guide documents bare `oxlint` after `patch`; keep the
+wrapper until the pinned release matches that behavior. `--tsrs-lint` selects
+the patched `tsrs` build. Both wrapper commands also work without patching on
+read-only package stores.
 
 Pass `--ignore-pattern "node_modules/**"` whenever the lint path is `.`. Otherwise
 the walk reaches `node_modules`, finds a dependency's own `oxlint.config.ts`, and
