@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2
+
+### Patch Changes
+
+- Bump the pinned toolchain to `@effect/tsgo@0.78.0` and `tsrs@7.1.0-rc.3`; default `init` to `oxlint-tsgolint` with patched `oxlint`, keep `tsrs` auto-selection and wrapper support, and hand static layer checks to upstream `effecttsgo/no-static-layer-on-service`.
+- Point the skill at upstream rule pages and keep unrelated CSS/styling edits out of its trigger scope.
+
 ## 0.1.1
 
 ### Patch Changes
@@ -12,10 +19,6 @@
   references, class-expression tags, deep re-exports, and type-only imports.
 - Keep the dependencies `init` installs when it writes the generated scripts;
   detect a non-first `plugins` block; and report multiple Oxlint or Oxfmt configs.
-- Bump `@effect/tsgo` to `0.78.0` and `tsrs` to `7.1.0-rc.3`; default `init` to
-  `oxlint-tsgolint` and run patched `oxlint` directly; reuse an existing `tsrs`
-  install or existing `--tsrs-lint` script for the opt-in `tsrs` engine. Hand
-  static layer checks to upstream `effecttsgo/no-static-layer-on-service`.
 - Tighten `no-ok-union` to exactly one success arm and one failure arm.
 - Clean `dist` before each build, and make `doctor` warn when the check script
   does not run lint.

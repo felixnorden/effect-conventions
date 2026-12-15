@@ -1,6 +1,6 @@
 ---
 name: effect-conventions
-description: Applies the @ftrdotdev/effect-conventions rules for services and layers, Result/Option modelling, Match branching, Effect.fn spans, module aliases and imports. Use when writing or reviewing Effect code, when an effect-conventions Oxlint finding appears, or when wiring the presets into an oxlint.config.ts.
+description: Applies the @ftrdotdev/effect-conventions rules for services and layers, Result/Option modelling, Match branching, Effect.fn spans, module aliases and imports. Use when writing or reviewing Effect code, when an effect-conventions Oxlint finding appears, or when wiring the presets into an oxlint.config.ts. Do not use for unrelated CSS or styling-only edits.
 ---
 
 # Effect conventions
@@ -52,8 +52,10 @@ contract inline; a layer is a module-level `const` beside the tag. Copy
 
 ## When a rule reports
 
-1. Read `docs/rules/<rule>.md` before editing. It states the premise, the fix and
-   the exceptions.
+1. Read the rule page before editing: local rules under `docs/rules/<rule>.md`;
+   upstream `effecttsgo/*` rules under
+   `node_modules/@effect/tsgo/docs/rules/<kebab-name>.md`. It states the premise,
+   the fix and the exceptions.
 2. Fix the code. `recommended` warns and `strict` errors; the repository's gate
    denies warnings, so the finding fails it either way.
 3. Re-run the gate. If the finding returns, the fix missed the premise; read the

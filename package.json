@@ -1,6 +1,6 @@
 {
   "name": "@ftrdotdev/effect-conventions",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Oxlint rules, presets, docs and a setup CLI for an opinionated set of Effect conventions on top of @effect/tsgo",
   "keywords": [
     "conventions",

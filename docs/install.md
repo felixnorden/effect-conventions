@@ -53,7 +53,7 @@ npx effect-conventions doctor
 ## By hand
 
 ```sh
-bun add -d @ftrdotdev/effect-conventions@0.1.1 \
+bun add -d @ftrdotdev/effect-conventions@0.1.2 \
   @effect/tsgo@0.78.0 oxlint@1.97.0 oxlint-tsgolint@7.0.2009 \
   oxfmt@0.82.0 typescript@7.0.2
 npx effect-tsgo patch --typescript --oxlint
