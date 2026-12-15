@@ -36,7 +36,7 @@ export default defineConfig({ ignorePatterns, extends: [recommended] });
 | ------------------------------------------------------------------------------ | -------- | ------------------------------------------------------ |
 | [`no-ok-union`](docs/rules/no-ok-union.md)                                     | warning  | an `{ ok }` union, which is `Result`                   |
 | [`no-fallback-beside-exhaustive`](docs/rules/no-fallback-beside-exhaustive.md) | warning  | `Match.exhaustive` beside a fallback arm               |
-| [`layer-binding`](docs/rules/layer-binding.md)                                 | warning  | a `static` layer, or a layer named for a variant       |
+| [`layer-binding`](docs/rules/layer-binding.md)                                 | warning  | a layer named for a variant                            |
 | [`no-deep-effect-import`](docs/rules/no-deep-effect-import.md)                 | warning  | a stable module imported by its own path               |
 | [`inline-service-shape`](docs/rules/inline-service-shape.md)                   | warning  | a named interface as the service shape                 |
 | [`union-constructor`](docs/rules/union-constructor.md)                         | warning  | a `kind` union with no constructor object              |
@@ -84,13 +84,13 @@ effect-conventions prompt-path
 
 ## Versions
 
-Pinned and tested together: `@effect/tsgo@0.76.2`, `oxlint@1.97.0`,
-`oxlint-tsgolint@7.0.2009`, `tsrs@7.1.0-rc.2`, `oxfmt@0.82.0`,
+Pinned and tested together: `@effect/tsgo@0.78.0`, `oxlint@1.97.0`,
+`oxlint-tsgolint@7.0.2009`, `tsrs@7.1.0-rc.3`, `oxfmt@0.82.0`,
 `typescript@7.0.2`. Upstream constrains these pairs;
 [`docs/versions.md`](docs/versions.md) lists the supported sets and the upgrade
 procedure.
 
-Run the linter through `effect-tsgo`: default `effect-tsgo oxlint ...`; `init --engine tsrs` (or an existing `tsrs` install) uses `--tsrs-lint`. Pass `--ignore-pattern "node_modules/**"` when the path is `.`.
+Run the patched `oxlint` directly; `init --engine tsrs` (or an existing `tsrs` install) uses `effect-tsgo --tsrs-lint oxlint`. Pass `--ignore-pattern "node_modules/**"` when the path is `.`.
 
 ## Working here
 

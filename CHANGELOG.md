@@ -12,9 +12,10 @@
   references, class-expression tags, deep re-exports, and type-only imports.
 - Keep the dependencies `init` installs when it writes the generated scripts;
   detect a non-first `plugins` block; and report multiple Oxlint or Oxfmt configs.
-- Default `init` to `oxlint-tsgolint`, reuse an existing `tsrs` install or existing
-  `--tsrs-lint` script, and keep the `effect-tsgo` wrapper because bare `oxlint`
-  misses type-aware Effect rules on `@effect/tsgo@0.76.2`.
+- Bump `@effect/tsgo` to `0.78.0` and `tsrs` to `7.1.0-rc.3`; default `init` to
+  `oxlint-tsgolint` and run patched `oxlint` directly; reuse an existing `tsrs`
+  install or existing `--tsrs-lint` script for the opt-in `tsrs` engine. Hand
+  static layer checks to upstream `effecttsgo/no-static-layer-on-service`.
 - Tighten `no-ok-union` to exactly one success arm and one failure arm.
 - Clean `dist` before each build, and make `doctor` warn when the check script
   does not run lint.

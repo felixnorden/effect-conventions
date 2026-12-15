@@ -88,8 +88,8 @@ and `Effect.catchTag` depend on that key staying stable.
 
 A layer is a `const` beside the tag at module scope, never a `static` member of
 the class: a static member ships with every import of the service and cannot be
-tree-shaken. `@ftrdotdev/effect-conventions/layer-binding` warns on both the
-static member and a name that hides the kind.
+tree-shaken. `effecttsgo/no-static-layer-on-service` warns on the static member;
+`@ftrdotdev/effect-conventions/layer-binding` warns on a name that hides the kind.
 
 | You need                     | Name it                  | Example                       |
 | ---------------------------- | ------------------------ | ----------------------------- |

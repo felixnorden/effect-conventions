@@ -65,18 +65,17 @@ The manual path is [`docs/install.md`](docs/install.md). What must hold:
    Oxlint is the only owner of the Effect diagnostics; the official setup guide
    recommends the same so a finding does not appear twice.
 
-3. The default engine is `oxlint-tsgolint`; `postinstall` patches Oxlint, but run
-   it through `effect-tsgo` because the pinned `0.76.2` bare binary still misses
-   type-aware Effect rules:
+3. The default engine is `oxlint-tsgolint`; `postinstall` patches Oxlint, so run
+   the patched `oxlint` directly:
 
    ```sh
-   effect-tsgo oxlint --type-aware --deny-warnings --ignore-pattern "node_modules/**" .
+   oxlint --type-aware --deny-warnings --ignore-pattern "node_modules/**" .
    ```
 
    `init --engine tsrs`, or a repository that already has `tsrs`, writes
    `effect-tsgo --tsrs-lint oxlint --type-aware` instead; the wrapper selects
-   the patched `tsrs` build. On a read-only package store, the same commands work
-   without patching.
+   the patched `tsrs` build. On a read-only package store, use
+   `effect-tsgo oxlint --type-aware` without patching.
 
 4. `npx effect-conventions doctor` reports the installed versions, the config,
    the patch and the skill. It exits 1 when a required piece is missing or broken;
@@ -87,7 +86,7 @@ The manual path is [`docs/install.md`](docs/install.md). What must hold:
 | Rule                            | When it reports, do this                                                                                                                                 |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `no-ok-union`                   | Replace `{ ok: true } \| { ok: false }` with `Result.Result<Value, Failure>`, narrow with `Result.isSuccess`.                                            |
-| `layer-binding`                 | Move the layer out of the class to `export const <Service>Layer`. Rename `liveLayer`/`TestXLayer` to `<Service>Layer`/`<Service>TestLayer`.              |
+| `layer-binding`                 | Rename `liveLayer`/`TestXLayer` to `<Service>Layer`/`<Service>TestLayer`. Upstream `no-static-layer-on-service` owns static members.                     |
 | `no-deep-effect-import`         | Import from `"effect"`, not `"effect/Result"`. Keep `effect/FileSystem` and other unstable paths deep.                                                   |
 | `inline-service-shape`          | Write the service shape inline in `Context.Service<Self, { … }>()`. A named interface is for a value the service carries.                                |
 | `union-constructor`             | Add `const SETTLE_DECISION = { … }` beside `SettleDecision`, and build every variant through it.                                                         |

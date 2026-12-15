@@ -9,11 +9,11 @@ import { Array as Arr } from "effect";
  * `docs/versions.md` explains why each one is coupled to the others.
  */
 export const PINNED = {
-  "@effect/tsgo": "0.76.2",
+  "@effect/tsgo": "0.78.0",
   oxfmt: "0.82.0",
   oxlint: "1.97.0",
   "oxlint-tsgolint": "7.0.2009",
-  tsrs: "7.1.0-rc.2",
+  tsrs: "7.1.0-rc.3",
   typescript: "7.0.2",
 } as const;
 
@@ -29,10 +29,9 @@ export const installedPackages = (engine: Engine): readonly PinnedPackage[] =>
     : ["@effect/tsgo", "oxfmt", "oxlint", "oxlint-tsgolint", "typescript"];
 
 /**
- * The lint command. Both engines run through `effect-tsgo`: it loads the
- * patched Oxlint binding and selects `oxlint-tsgolint` or, with `--tsrs-lint`,
- * the patched `tsrs` build. A bare `oxlint` fails type-aware Effect rules on
- * the pinned `@effect/tsgo@0.76.2` even after `patch`.
+ * The lint command. The default `tsgolint` engine runs the patched `oxlint`
+ * binary directly after `postinstall` patches it. The opt-in `tsrs` engine uses
+ * the `effect-tsgo --tsrs-lint` wrapper to select the patched `tsrs` build.
  *
  * `--ignore-pattern "node_modules/**"` is load-bearing: a walk that reaches
  * `node_modules` finds a dependency's own `oxlint.config.ts`, which registers
@@ -42,8 +41,7 @@ export const lintCommand = (engine: Engine, fix = false): string =>
   Arr.join(
     Arr.filter(
       [
-        "effect-tsgo",
-        engine === "tsrs" ? "--tsrs-lint" : undefined,
+        ...(engine === "tsrs" ? ["effect-tsgo", "--tsrs-lint"] : []),
         "oxlint",
         "--type-aware",
         fix ? "--fix" : undefined,

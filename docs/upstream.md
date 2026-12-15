@@ -9,13 +9,12 @@ defect teach the team to suppress both.
 
 ## Not shipped, and why
 
-| Idea                                   | Upstream owner                                         | Decision                                                                                                                   |
-| -------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| A service key must be path-shaped      | `effecttsgo/deterministic-keys` (Style, v3 and v4)     | Dropped. It prints the expected key, which a structural rule cannot. It is `off` upstream and on in ours via `style`.      |
-| `Effect.provide` only at an entrypoint | `effecttsgo/strict-effect-provide` (Anti-pattern)      | Not shipped. Upstream leaves it `off`; our `recommended` turns it on through `antipattern`. Exempt the entrypoint path.    |
-| A layer is not a `static` member       | `effecttsgo/no-static-layer-on-service` (Style)        | Half-shipped. The rule is documented upstream but absent from `@effect/tsgo@0.76.2`'s presets, so `layer-binding` owns it. |
-| A union of literals is a schema        | `effecttsgo/schema-union-of-literals` (Style, v3 only) | Not shipped. It covers the boundary case on the v3 surface; `union-constructor` covers v4 and the in-memory case.          |
-| A `match` call rewritten               | `effecttsgo/match-*` (7 rules)                         | Not shipped. They rewrite a `match`; `match-over-switch` converts a `switch`.                                              |
+| Idea                                   | Upstream owner                                         | Decision                                                                                                                |
+| -------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| A service key must be path-shaped      | `effecttsgo/deterministic-keys` (Style, v3 and v4)     | Dropped. It prints the expected key, which a structural rule cannot. It is `off` upstream and on in ours via `style`.   |
+| `Effect.provide` only at an entrypoint | `effecttsgo/strict-effect-provide` (Anti-pattern)      | Not shipped. Upstream leaves it `off`; our `recommended` turns it on through `antipattern`. Exempt the entrypoint path. |
+| A union of literals is a schema        | `effecttsgo/schema-union-of-literals` (Style, v3 only) | Not shipped. It covers the boundary case on the v3 surface; `union-constructor` covers v4 and the in-memory case.       |
+| A `match` call rewritten               | `effecttsgo/match-*` (7 rules)                         | Not shipped. They rewrite a `match`; `match-over-switch` converts a `switch`.                                           |
 
 ## Configurations that contradict this package
 
@@ -32,7 +31,7 @@ Neither list should contain `effect`:
 | Local rule                      | Nearest upstream                                                                                   | Why both exist                                                                            |
 | ------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `no-ok-union`                   | none                                                                                               | No upstream rule maps a success/failure union to `Result`.                                |
-| `layer-binding`                 | `no-static-layer-on-service`, `layer-merge-all-with-dependencies`                                  | Naming and place of a binding; upstream covers composition.                               |
+| `layer-binding`                 | none                                                                                               | Upstream owns static members; this rule owns the module-level name.                       |
 | `no-deep-effect-import`         | `prefer-barrel-import`                                                                             | Upstream cannot keep an allow-list of stable modules.                                     |
 | `inline-service-shape`          | `service-not-as-class` (v4), `non-object-effect-service-type`, `generic-effect-services` (v3 only) | Class versus variable; the shape itself. The two shape rules cannot fire in a v4 project. |
 | `union-constructor`             | `type-union-to-schema-union` (v4), `schema-union-of-literals` (v3 only)                            | A schema for a union type; the in-memory form.                                            |
@@ -75,5 +74,5 @@ bun run check
 `doctor` compares installed versions with the tested combination. `bun run check`
 runs the presets over this repository and the examples, so a rule that newly
 reports is caught before a consumer sees it. When a rule moves from an upstream
-doc into a preset, drop the local half; `docs/rules/layer-binding.md` records the
-pending hand-off.
+doc into a preset, drop the local half; `layer-binding` already handed its static
+half to `effecttsgo/no-static-layer-on-service` in `0.78.0`.

@@ -1,11 +1,9 @@
 /**
- * A layer is a module-level binding named `<Service>Layer`, and never a static
- * member of the service class.
+ * A layer is a module-level binding named `<Service>Layer`.
  *
- * Premise: a `static` member is part of the class value, so a bundler that
- * imports the service for one method carries every layer the class holds. A
- * module-level binding is tree-shakeable, and its name says which service it
- * binds without repeating the class name at every call site.
+ * Premise: the name says which service a layer binds without repeating the
+ * class name at every call site. A variant word hides that shape, and a
+ * module-level binding is also tree-shakeable.
  *
  * | You need                        | Name it                 |
  * | ------------------------------- | ----------------------- |
@@ -18,19 +16,15 @@
  * nothing the four shapes above do not, so the rule rejects it. `Test` is the
  * one accepted variant, and only as the word before `Layer`.
  *
- * Upstream ships the same idea as `effecttsgo/no-static-layer-on-service`
- * (`Style`, still off by default and not yet in a preset). When that rule
- * reaches the presets this package pins, drop the static check here and enable
- * the upstream rule; until then this rule is the only owner.
+ * `effecttsgo/no-static-layer-on-service` owns the static-member half; this
+ * rule owns the module-level name.
  */
 import {
   calledName,
-  heritageMemberName,
   identifierName,
   memberPropertyName,
   nodeAt,
   nodesAt,
-  stringLiteral,
   unwrapExpression,
 } from "../ast.ts";
 import { docsUrl } from "../docs-url.ts";
@@ -182,70 +176,17 @@ const namingMessage = (name: string): string =>
   `\`<Service><Source>Layer\`, or \`<Service>TestLayer\`; \`${name}\` is none of them, ` +
   "so the name no longer says which service it binds.";
 
-const staticMessage = (name: string, className: string): string =>
-  `\`static ${name}\` ships with every import of \`${className}\` and cannot be ` +
-  `tree-shaken. Move it to module scope as \`export const ${className}Layer\` ` +
-  `(or \`${className}TestLayer\` for the test binding).`;
-
-/** The class name a heritage clause declares, when it is a service tag. */
-const serviceClassName = (node: Node): string | undefined => {
-  if (node.type !== "ClassDeclaration" && node.type !== "ClassExpression") return undefined;
-  const member = heritageMemberName(nodeAt(node, "superClass"));
-  if (member !== "Service" && member !== "Tag") return undefined;
-  const declared = identifierName(nodeAt(node, "id"));
-  if (declared !== undefined) return declared;
-  let parent = nodeAt(node, "parent");
-  while (
-    parent !== undefined &&
-    (parent.type === "TSAsExpression" ||
-      parent.type === "TSSatisfiesExpression" ||
-      parent.type === "TSNonNullExpression" ||
-      parent.type === "TSTypeAssertion" ||
-      parent.type === "ParenthesizedExpression")
-  ) {
-    parent = nodeAt(parent, "parent");
-  }
-  if (parent?.type === "VariableDeclarator") return identifierName(nodeAt(parent, "id"));
-  if (parent?.type === "Property") {
-    const key = nodeAt(parent, "key");
-    return identifierName(key) ?? stringLiteral(key);
-  }
-  return "Service";
-};
-
 export const layerBinding: RuleModule = {
   meta: {
     type: "suggestion",
     docs: {
       description:
         "A layer is a module-level <Service>Layer, <Service>Layer(args), " +
-        "<Service><Source>Layer, or <Service>TestLayer, never a static member of the service class.",
+        "<Service><Source>Layer, or <Service>TestLayer.",
       url: docsUrl("layer-binding"),
     },
   },
   create: (context) => {
-    /** Report one static layer member, if the class holds one. */
-    const checkStaticMembers = (node: Node, className: string): void => {
-      for (const member of nodesAt(nodeAt(node, "body"), "body")) {
-        if (member.static !== true) continue;
-        const key = nodeAt(member, "key");
-        const name =
-          identifierName(key) ??
-          (key?.type === "PrivateIdentifier" && typeof key.name === "string"
-            ? key.name
-            : undefined);
-        if (name === undefined) continue;
-        const value = nodeAt(member, "value");
-        const isLayer =
-          isLayerType(annotationType(member)) ||
-          isLayerType(returnType(value)) ||
-          isLayerCall(value) ||
-          returnsLayer(value);
-        if (!isLayer) continue;
-        context.report({ node: member, message: staticMessage(name, className) });
-      }
-    };
-
     /** Report a module-level layer binding whose name is not one of the four. */
     const checkBinding = (
       name: string | undefined,
@@ -259,16 +200,6 @@ export const layerBinding: RuleModule = {
     };
 
     return {
-      ClassDeclaration: (node) => {
-        const className = serviceClassName(node);
-        if (className === undefined) return;
-        checkStaticMembers(node, className);
-      },
-      ClassExpression: (node) => {
-        const className = serviceClassName(node);
-        if (className === undefined) return;
-        checkStaticMembers(node, className);
-      },
       // `const AcmeLayer = Layer.succeed(…)` and `const acme = (x) => Layer.effect(…)`.
       VariableDeclarator: (node) => {
         if (!isModuleLevel(node)) return;

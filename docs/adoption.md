@@ -32,8 +32,9 @@ Each step removes the most findings for the least risk.
 3. `effect-data-module-alias`: add the alias. No behaviour change, except where a
    shadowed global was already broken.
 4. `named-span`: name each `Effect.fn`. No behaviour change.
-5. `layer-binding`: move each static layer to module scope and rename it. The
-   first change that touches call sites: `TrackerStore.layer` becomes `TrackerStoreLayer`.
+5. `effecttsgo/no-static-layer-on-service` and `layer-binding`: move each static
+   layer to module scope, then rename it. The first change that touches call sites:
+   `TrackerStore.layer` becomes `TrackerStoreLayer`.
 6. `inline-service-shape`: inline each shape. Type-only change.
 7. `match-over-switch`: convert the value-returning switches, one module at a time.
 8. `union-constructor`: add the object, then route construction through it.
@@ -104,9 +105,8 @@ Two repositories shipped the same six rules in
    findings.
 3. Delete the local plugin and its `jsPlugins` entry.
 
-The shared rules are supersets: `layer-binding` also reports a static layer, and
-`no-deep-effect-import` covers `Match` and the four data modules as well as
-`Result`, `Option`, `Effect` and `Schema`.
+The shared rules are supersets: `no-deep-effect-import` covers `Match` and the
+four data modules as well as `Result`, `Option`, `Effect` and `Schema`.
 
 ## Keep the docs reachable
 

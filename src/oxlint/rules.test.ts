@@ -90,37 +90,12 @@ describe("layer-binding", () => {
 export class Store extends Context.Service<Store, { readonly read: () => number }>()("app/Store") {}
 `;
 
-  it("reports a layer held as a static member", async () => {
+  it("leaves static members to the upstream rule", async () => {
     const found = await lintRule(
       LAYER_BINDING,
       `${service}
 export class Holder extends Context.Service<Holder, {}>()("app/Holder") {
   static readonly layer = Layer.succeed(Holder, {});
-}
-`,
-    );
-    expect(found).toHaveLength(1);
-    expect(found[0]?.message).toContain("Move it to module scope");
-  });
-
-  it("reports a Command.Service layer built with this.toLayer", async () => {
-    const found = await lintRule(
-      LAYER_BINDING,
-      `import { Command, Effect } from "effect";
-export class StartExport extends Command.Service<StartExport>()("app/StartExport") {
-  static readonly layer = this.toLayer(Effect.succeed({}));
-}
-`,
-    );
-    expect(found).toHaveLength(1);
-    expect(found[0]?.message).toContain("static layer");
-  });
-
-  it("leaves a static non-layer member alone", async () => {
-    const found = await lintRule(
-      LAYER_BINDING,
-      `${service}
-export class Holder extends Context.Service<Holder, {}>()("app/Holder") {
   static readonly version = 1;
 }
 `,
@@ -148,42 +123,6 @@ const configLayer = ConfigProvider.layer(ConfigProvider.fromUnknown({})).pipe((l
     expect(found).toHaveLength(1);
   });
 
-  it("reports a static layer wrapped in a type assertion", async () => {
-    const found = await lintRule(
-      LAYER_BINDING,
-      `${service}
-export class Holder extends Context.Service<Holder, {}>()("app/Holder") {
-  static readonly layer = Layer.succeed(Holder, {}) as Layer.Layer<Holder>;
-}
-`,
-    );
-    expect(found).toHaveLength(1);
-  });
-
-  it("reports a private static layer", async () => {
-    const found = await lintRule(
-      LAYER_BINDING,
-      `${service}
-export class Holder extends Context.Service<Holder, {}>()("app/Holder") {
-  static readonly #layer = Layer.succeed(Holder, {});
-}
-`,
-    );
-    expect(found).toHaveLength(1);
-  });
-
-  it("reports a static layer on a class expression", async () => {
-    const found = await lintRule(
-      LAYER_BINDING,
-      `${service}
-export const Holder = class extends Context.Service<Holder, {}>()("app/Holder") {
-  static readonly layer = Layer.succeed(Holder, {});
-};
-`,
-    );
-    expect(found).toHaveLength(1);
-  });
-
   it("reports module-level layers wrapped in assertions or conditionals", async () => {
     const found = await lintRule(
       LAYER_BINDING,
@@ -196,22 +135,6 @@ export const StoreConditional = true
 `,
     );
     expect(found).toHaveLength(3);
-  });
-
-  it("reports a static layer on an anonymous or wrapped class expression", async () => {
-    const found = await lintRule(
-      LAYER_BINDING,
-      `${service}
-export default class extends Context.Service<Store, {}>()("app/Default") {
-  static readonly layer = Layer.succeed(Store, { read: () => 1 });
-}
-
-export const Wrapped = (class extends Context.Service<Store, {}>()("app/Wrapped") {
-  static readonly layer = Layer.succeed(Store, { read: () => 2 });
-}) as unknown;
-`,
-    );
-    expect(found).toHaveLength(2);
   });
 
   it("leaves an Effect wrapper with a layer argument alone", async () => {

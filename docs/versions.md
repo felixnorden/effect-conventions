@@ -6,40 +6,38 @@ does not know, or a type-aware run that reports nothing.
 
 | Component         | Version      | Why                                                         |
 | ----------------- | ------------ | ----------------------------------------------------------- |
-| `@effect/tsgo`    | `0.76.2`     | Presets, the patched Oxlint binding, the `effecttsgo` rules |
-| `oxlint`          | `1.97.0`     | In `0.76.2`'s supported list (`1.94`, `1.96`, `1.97`)       |
-| `oxlint-tsgolint` | `7.0.2009`   | The only type-aware backend `0.76.2` supports               |
-| `tsrs`            | `7.1.0-rc.2` | The supported type-aware alternative; faster to start here  |
+| `@effect/tsgo`    | `0.78.0`     | Presets, the patched Oxlint binding, the `effecttsgo` rules |
+| `oxlint`          | `1.97.0`     | In `0.78.0`'s supported list (`1.96`, `1.97`)               |
+| `oxlint-tsgolint` | `7.0.2009`   | The default type-aware backend `0.78.0` supports            |
+| `tsrs`            | `7.1.0-rc.3` | The supported type-aware alternative; faster to start here  |
 | `oxfmt`           | `0.82.0`     | Formatter; independent of the other four                    |
-| `typescript`      | `7.0.2`      | The native compiler `0.76.2` supports                       |
+| `typescript`      | `7.0.2`      | The native compiler `0.78.0` supports                       |
 
 `effect` is not on this list: it is the consuming repository's dependency, not a
 tool, and this package never imports it at runtime.
 
-`@effect/tsgo@0.76.2` supports TypeScript `7.0.2`, `7.1.0-beta`, `7.1.1-rc`, and
-Oxlint `1.94.0`, `1.96.0`, `1.97.0`. A version outside those lists is not a
-supported pair, whatever the package manager resolves. `doctor` reports a version
+`@effect/tsgo@0.78.0` supports TypeScript `7.0.2`, `7.1.0-beta`, `7.1.1-rc`, and
+Oxlint `1.96.0`, `1.97.0`. A version outside those lists is not a supported
+pair, whatever the package manager resolves. `doctor` reports a version
 difference as a warning; a warning is not a supported pair.
 
 ## Type-aware linting: `tsgolint` (default) or `tsrs`
 
-| Command                                       | Engine     | Use when                                                         |
-| --------------------------------------------- | ---------- | ---------------------------------------------------------------- |
-| `effect-tsgo oxlint --type-aware`             | `tsgolint` | Default: wrapper loads the patched binding and `oxlint-tsgolint` |
-| `effect-tsgo --tsrs-lint oxlint --type-aware` | `tsrs`     | Opt-in: runs type-aware rules on `tsrs` through the wrapper      |
+| Command                                       | Engine     | Use when                                                    |
+| --------------------------------------------- | ---------- | ----------------------------------------------------------- |
+| `oxlint --type-aware`                         | `tsgolint` | Default: runs the patched binding and `oxlint-tsgolint`     |
+| `effect-tsgo --tsrs-lint oxlint --type-aware` | `tsrs`     | Opt-in: runs type-aware rules on `tsrs` through the wrapper |
 
 Both produce the same diagnostics; the config does not change. `tsrs` does not
 read `tsgolint`'s Go profiling variables (`OXLINT_TSGOLINT_TRACE`,
 `OXLINT_TSGOLINT_CPU`, `OXLINT_TSGOLINT_HEAP`, `OXLINT_TSGOLINT_ALLOCS`).
 
 `postinstall` runs `effect-tsgo patch --typescript --oxlint`. On the pinned
-`@effect/tsgo@0.76.2`, run the default path through `effect-tsgo oxlint`: a bare
-`oxlint` still fails type-aware Effect rules with `unknown rule: effecttsgo/...`
-even after `patch`, because the wrapper supplies the patched linter path. The
-upstream Oxlint setup guide documents bare `oxlint` after `patch`; keep the
-wrapper until the pinned release matches that behavior. `--tsrs-lint` selects
-the patched `tsrs` build. Both wrapper commands also work without patching on
-read-only package stores.
+`@effect/tsgo@0.78.0`, run the default path as `oxlint --type-aware`: the patched
+binding and `oxlint-tsgolint` are loaded after `patch`. `--tsrs-lint` selects
+the patched `tsrs` build through the wrapper. `effect-tsgo oxlint` and
+`effect-tsgo --tsrs-lint oxlint` also work without patching on read-only package
+stores.
 
 Pass `--ignore-pattern "node_modules/**"` whenever the lint path is `.`. Otherwise
 the walk reaches `node_modules`, finds a dependency's own `oxlint.config.ts`, and

@@ -136,7 +136,7 @@ describe("init", () => {
 
     const manifest = await readManifest(directory);
     expect(manifest.scripts?.lint).toBe(
-      'effect-tsgo oxlint --type-aware --deny-warnings --ignore-pattern "node_modules/**" .',
+      'oxlint --type-aware --deny-warnings --ignore-pattern "node_modules/**" .',
     );
     expect(manifest.scripts?.postinstall).toBe("effect-tsgo patch --typescript --oxlint");
     expect(manifest.scripts?.check).toBe(
@@ -144,7 +144,7 @@ describe("init", () => {
     );
     expect(manifest.scripts?.typecheck).toBe("tsc --noEmit");
 
-    expect(manifest.devDependencies?.["@effect/tsgo"]).toBe("0.76.2");
+    expect(manifest.devDependencies?.["@effect/tsgo"]).toBe("0.78.0");
     expect(manifest.devDependencies?.["oxlint-tsgolint"]).toBe("7.0.2009");
     expect(manifest.devDependencies?.tsrs).toBeUndefined();
     // `effect` is the consuming repository's dependency, not a tool.
@@ -168,7 +168,7 @@ describe("init", () => {
     expect(manifest.scripts?.lint).toBe(
       'effect-tsgo --tsrs-lint oxlint --type-aware --deny-warnings --ignore-pattern "node_modules/**" .',
     );
-    expect(manifest.devDependencies?.tsrs).toBe("7.1.0-rc.2");
+    expect(manifest.devDependencies?.tsrs).toBe("7.1.0-rc.3");
     expect(manifest.devDependencies?.["oxlint-tsgolint"]).toBeUndefined();
     expect(result.commands.length).toBeGreaterThan(0);
   });
@@ -178,7 +178,7 @@ describe("init", () => {
     const manifest = await readManifest(directory);
     await writeFixtureJson(path.join(directory, "package.json"), {
       ...manifest,
-      devDependencies: { tsrs: "7.1.0-rc.2" },
+      devDependencies: { tsrs: "7.1.0-rc.3" },
     });
 
     await init(directory);
@@ -187,7 +187,7 @@ describe("init", () => {
     expect(next.scripts?.lint).toBe(
       'effect-tsgo --tsrs-lint oxlint --type-aware --deny-warnings --ignore-pattern "node_modules/**" .',
     );
-    expect(next.devDependencies?.tsrs).toBe("7.1.0-rc.2");
+    expect(next.devDependencies?.tsrs).toBe("7.1.0-rc.3");
     expect(next.devDependencies?.["oxlint-tsgolint"]).toBeUndefined();
   });
 
@@ -204,7 +204,7 @@ describe("init", () => {
 
     const next = await readManifest(directory);
     expect(next.scripts?.lint).toBe(lint);
-    expect(next.devDependencies?.tsrs).toBe("7.1.0-rc.2");
+    expect(next.devDependencies?.tsrs).toBe("7.1.0-rc.3");
     expect(next.devDependencies?.["oxlint-tsgolint"]).toBeUndefined();
   });
 
@@ -213,14 +213,14 @@ describe("init", () => {
     await mkdir(path.join(directory, "node_modules", "tsrs"), { recursive: true });
     await writeFile(
       path.join(directory, "node_modules", "tsrs", "package.json"),
-      JSON.stringify({ name: "tsrs", version: "7.1.0-rc.2" }),
+      JSON.stringify({ name: "tsrs", version: "7.1.0-rc.3" }),
     );
 
     await init(directory);
 
     const next = await readManifest(directory);
     expect(next.scripts?.lint).toContain("--tsrs-lint");
-    expect(next.devDependencies?.tsrs).toBe("7.1.0-rc.2");
+    expect(next.devDependencies?.tsrs).toBe("7.1.0-rc.3");
   });
 
   it("changes nothing on a dry run", async () => {
@@ -352,7 +352,7 @@ writeFileSync("package.json", JSON.stringify(manifest, null, 2) + "\\n");
 
     const manifest = await readManifest(directory);
     expect(manifest.devDependencies?.["@ftrdotdev/effect-conventions"]).toBe("0.1.0");
-    expect(manifest.devDependencies?.["@effect/tsgo"]).toBe("0.76.2");
+    expect(manifest.devDependencies?.["@effect/tsgo"]).toBe("0.78.0");
     expect(manifest.devDependencies?.["oxlint-tsgolint"]).toBe("7.0.2009");
   });
 
@@ -574,7 +574,7 @@ describe("doctor", () => {
     expect(byLabel.get("tsconfig.json")?.status).toBe("ok");
     expect(byLabel.get("effect-conventions")?.status).toBe("warn");
     expect(byLabel.get("@effect/tsgo")?.status).toBe("fail");
-    expect(byLabel.get("@effect/tsgo")?.detail).toContain("declared 0.76.2");
+    expect(byLabel.get("@effect/tsgo")?.detail).toContain("declared 0.78.0");
     expect(byLabel.get("patch")?.status).toBe("fail");
     expect(report.ok).toBe(false);
   });
@@ -583,7 +583,7 @@ describe("doctor", () => {
     const directory = await makeRepository();
     await init(directory);
     await installPackages(directory, {
-      "@effect/tsgo": "0.76.2",
+      "@effect/tsgo": "0.78.0",
       "@ftrdotdev/effect-conventions": "0.1.0",
       oxfmt: "0.82.0",
       oxlint: "1.97.0",
@@ -597,7 +597,7 @@ describe("doctor", () => {
     expect(byLabel.get("effect-conventions")?.status).toBe("ok");
     expect(byLabel.get("@effect/tsgo")?.status).toBe("ok");
     expect(byLabel.get("oxlint-tsgolint")?.status).toBe("ok");
-    expect(byLabel.get("@effect/tsgo")?.detail).toBe("0.76.2");
+    expect(byLabel.get("@effect/tsgo")?.detail).toBe("0.78.0");
   });
 
   it("warns when an installed version differs from the tested one", async () => {
@@ -648,7 +648,7 @@ describe("doctor", () => {
     expect(entry?.detail).toContain("does not run lint");
   });
 
-  it("reports a bare oxlint script as a warning", async () => {
+  it("accepts a bare oxlint script on the tsgolint path", async () => {
     const directory = await makeRepository();
     const manifest = await readManifest(directory);
     await writeFixtureJson(path.join(directory, "package.json"), {
@@ -658,8 +658,8 @@ describe("doctor", () => {
 
     const report = await doctor(directory);
     const lint = report.checks.find((entry) => entry.label === "lint script");
-    expect(lint?.status).toBe("warn");
-    expect(lint?.detail).toContain("effect-tsgo");
+    expect(lint?.status).toBe("ok");
+    expect(lint?.detail).toContain("oxlint .");
   });
 
   it("fails without a package.json", async () => {

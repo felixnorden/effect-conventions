@@ -61,10 +61,9 @@ What good looks like:
 
 Use the repository manager: `bunx`/`bun run`, `pnpm exec`/`pnpm run`,
 `yarn`/`yarn run`, or `npx`/`npm run`. `doctor` must report the tested
-combination. `lint` must run through `effect-tsgo`, not bare `oxlint`: default
-`effect-tsgo oxlint`, opt-in `tsrs` through `effect-tsgo --tsrs-lint oxlint`.
-The pinned `0.76.2` bare binary misses type-aware Effect rules even after
-`postinstall`. `lint` must deny warnings, and `fmt:check` must pass.
+combination. `lint` must use the patched Oxlint path: default `oxlint` directly
+after `postinstall`; opt-in `tsrs` through `effect-tsgo --tsrs-lint oxlint`.
+`lint` must deny warnings, and `fmt:check` must pass.
 
 ## 4. Fix the findings
 

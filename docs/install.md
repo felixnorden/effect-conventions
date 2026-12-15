@@ -54,14 +54,13 @@ npx effect-conventions doctor
 
 ```sh
 bun add -d @ftrdotdev/effect-conventions@0.1.1 \
-  @effect/tsgo@0.76.2 oxlint@1.97.0 oxlint-tsgolint@7.0.2009 \
+  @effect/tsgo@0.78.0 oxlint@1.97.0 oxlint-tsgolint@7.0.2009 \
   oxfmt@0.82.0 typescript@7.0.2
 npx effect-tsgo patch --typescript --oxlint
 ```
 
-`oxlint-tsgolint` is the default engine; run `effect-tsgo oxlint` so the patched
-binding loads (a bare `oxlint` still misses type-aware Effect rules on the pinned
-`0.76.2`). For the opt-in `tsrs` engine, install `tsrs@7.1.0-rc.2` instead of
+`oxlint-tsgolint` is the default engine; run the patched `oxlint` directly. For
+the opt-in `tsrs` engine, install `tsrs@7.1.0-rc.3` instead of
 `oxlint-tsgolint@7.0.2009` and use `effect-tsgo --tsrs-lint oxlint` scripts.
 `init` reuses `tsrs` when the repository already has it.
 
@@ -109,8 +108,8 @@ export default defineConfig({ ignorePatterns: ["**/dist/**"] });
 ```json
 {
   "scripts": {
-    "lint": "effect-tsgo oxlint --type-aware --deny-warnings --ignore-pattern \"node_modules/**\" .",
-    "lint:fix": "effect-tsgo oxlint --type-aware --fix --deny-warnings --ignore-pattern \"node_modules/**\" .",
+    "lint": "oxlint --type-aware --deny-warnings --ignore-pattern \"node_modules/**\" .",
+    "lint:fix": "oxlint --type-aware --fix --deny-warnings --ignore-pattern \"node_modules/**\" .",
     "fmt": "oxfmt .",
     "fmt:check": "oxfmt --check .",
     "postinstall": "effect-tsgo patch --typescript --oxlint",

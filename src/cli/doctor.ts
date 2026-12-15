@@ -78,7 +78,7 @@ export const runDoctor = (
         "ok",
         engine === "tsrs"
           ? "tsrs, through `effect-tsgo --tsrs-lint`"
-          : "tsgolint, through `effect-tsgo`",
+          : "tsgolint, through patched `oxlint`",
       ),
     );
 
@@ -191,12 +191,12 @@ export const runDoctor = (
     checks.push(
       lintScript === undefined
         ? check("lint script", "fail", "no lint script")
-        : Str.includes(lintScript, "effect-tsgo")
+        : /\boxlint\b/.test(lintScript)
           ? check("lint script", "ok", lintScript)
           : check(
               "lint script",
               "warn",
-              `runs bare oxlint (${lintScript}); use effect-tsgo so the patched binding loads`,
+              `does not run oxlint (${lintScript}); use oxlint or effect-tsgo --tsrs-lint`,
             ),
     );
 

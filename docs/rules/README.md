@@ -10,7 +10,7 @@ A rule id carries the package prefix: `@ftrdotdev/effect-conventions/no-ok-union
 | --------------------------------------------------------------------- | -------- | ------------------------------------------------------ |
 | [`no-ok-union`](./no-ok-union.md)                                     | warning  | an `{ ok }` union, which is `Result`                   |
 | [`no-fallback-beside-exhaustive`](./no-fallback-beside-exhaustive.md) | warning  | `Match.exhaustive` beside a fallback arm               |
-| [`layer-binding`](./layer-binding.md)                                 | warning  | a `static` layer, or a layer named for a variant       |
+| [`layer-binding`](./layer-binding.md)                                 | warning  | a layer named for a variant                            |
 | [`no-deep-effect-import`](./no-deep-effect-import.md)                 | warning  | a stable module imported by its own path               |
 | [`inline-service-shape`](./inline-service-shape.md)                   | warning  | a named interface as the service shape                 |
 | [`union-constructor`](./union-constructor.md)                         | warning  | a `kind` union with no constructor object              |
